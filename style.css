@@ -1,122 +1,170 @@
-:root{--paper:#e9dfc8;--paper2:#f6efde;--ink:#1c1c22;--red:#b8312f;--redD:#8a2220;--navy:#2b3250;--navyD:#232a44;--kraft:#c8955a;--kraftD:#8f6234;
+/* 紙工作の国技館: 墨・生成り・半紙・朱（差し色）・土・藁・幕の紫 */
+:root{--sumi:#25201b;--sumi2:#4a3f34;--kinari:#efe5cf;--hanshi:#f8f3e7;--shu:#b83a2b;--shuD:#7e2419;--tsuchi:#b7875a;--wara:#d8b25c;--maku:#4b2c55;--makuD:#331d3b;--wood:#4a3324;--woodD:#2e2018;--hall:#2a1d17;--kraft:#c69560;--kraftD:#8a6036;
  --bot:calc(env(safe-area-inset-bottom,0px) + var(--inapp-bot,0px));--top:env(safe-area-inset-top,0px);
- --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Source Han Serif JP",serif;--sans:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",system-ui,sans-serif}
+ --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Source Han Serif JP",serif;--sans:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
+ --torn:polygon(0% 0px,3.6% 4.6px,7.1% 1.4px,10.7% 1.1px,14.3% 3.6px,17.9% 2.7px,21.4% 1.6px,25% 3.8px,28.6% 3.8px,32.1% 2.7px,35.7% 3.4px,39.3% 3.2px,42.9% 4.1px,46.4% 1.2px,50% 1.9px,53.6% 3.5px,57.1% 3.5px,60.7% .3px,64.3% 3.4px,67.9% 2.3px,71.4% 4.6px,75% 4px,78.6% .6px,82.1% 2.6px,85.7% 4.6px,89.3% 3.4px,92.9% 3.2px,96.4% 2.9px,100% 4.6px,100% calc(100% - 4.5px),96.4% calc(100% - 1.9px),92.9% calc(100% - 1.7px),89.3% calc(100% - 4.2px),85.7% calc(100% - 1.7px),82.1% calc(100% - .8px),78.6% calc(100% - 1.5px),75% calc(100% - 2.1px),71.4% calc(100% - 1.5px),67.9% calc(100% - 4.7px),64.3% calc(100% - 2.8px),60.7% calc(100% - 3.6px),57.1% calc(100% - 4.4px),53.6% calc(100% - .3px),50% calc(100% - 1.4px),46.4% calc(100% - 2.8px),42.9% calc(100% - 2.5px),39.3% calc(100% - 2.1px),35.7% calc(100% - 1px),32.1% calc(100% - 4.5px),28.6% calc(100% - .3px),25% calc(100% - 1.8px),21.4% calc(100% - 1.7px),17.9% calc(100% - 3.3px),14.3% calc(100% - 4.6px),10.7% calc(100% - 2.6px),7.1% calc(100% - .8px),3.6% calc(100% - 2px),0% calc(100% - 1.4px));
+ /* 和紙の繊維: 細い線を2方向に重ねる */
+ --fiber:repeating-linear-gradient(37deg,rgba(120,95,60,.028) 0 1px,transparent 1px 7px,rgba(120,95,60,.02) 7px 8px,transparent 8px 17px),repeating-linear-gradient(-61deg,rgba(120,95,60,.022) 0 1px,transparent 1px 11px,rgba(120,95,60,.015) 11px 12px,transparent 12px 23px);
+ --grain:repeating-linear-gradient(91deg,rgba(0,0,0,.10) 0 2px,transparent 2px 7px,rgba(255,220,170,.04) 7px 9px,transparent 9px 19px),repeating-linear-gradient(89.3deg,rgba(0,0,0,.07) 0 1px,transparent 1px 31px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--navyD);color:var(--ink);font-family:var(--sans);touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--hall);color:var(--sumi);font-family:var(--sans);touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,canvas{touch-action:manipulation}
 input{-webkit-user-select:text;user-select:text}
 #boot-err{position:fixed;inset:auto 8px 8px 8px;z-index:99;background:#fff;color:#b00;font:12px/1.4 monospace;white-space:pre-wrap;padding:10px;border-radius:8px}
 .view{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;padding:var(--top) 0 0}
-.paper{background:var(--paper);background-image:radial-gradient(rgba(120,90,50,.07) 1px,transparent 1.2px);background-size:7px 7px}
+/* 机: 木目の上で紙を切る */
+.desk{background-color:var(--wood);background-image:radial-gradient(120% 70% at 50% 45%,rgba(255,214,160,.10),transparent 70%),var(--grain)}
 .view>*{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
-.ic{width:24px;height:24px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.btn{font:800 17px/1 var(--sans);color:var(--ink);background:var(--paper2);border:2.5px solid var(--ink);border-radius:14px;padding:14px 18px;min-height:48px;cursor:pointer}
+.ic{width:24px;height:24px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ボタン: 押してほしい1つだけ朱で厚みを付ける。他は紙の札 */
+.btn{font:800 17px/1 var(--sans);color:var(--sumi);background:var(--hanshi);background-image:var(--fiber);border:0;border-radius:4px;padding:14px 18px;min-height:48px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:inset 0 0 0 1.5px rgba(37,32,27,.55),inset 0 0 0 4px var(--hanshi),inset 0 0 0 5px rgba(37,32,27,.25),0 2px 6px rgba(20,10,4,.35)}
 .btn:active{transform:translateY(2px)}
-.btn.primary{background:var(--red);color:#fbf6ea;border-color:var(--ink);box-shadow:0 5px 0 var(--ink)}
-.btn.primary:active{box-shadow:0 2px 0 var(--ink);transform:translateY(3px)}
+.btn.primary{background:var(--shu);background-image:linear-gradient(rgba(255,255,255,.07),transparent 50%),var(--fiber);color:var(--hanshi);box-shadow:inset 0 0 0 1.5px rgba(255,240,220,.35),0 5px 0 var(--shuD),0 7px 12px rgba(20,8,2,.35)}
+.btn.primary:active{box-shadow:inset 0 0 0 1.5px rgba(255,240,220,.35),0 2px 0 var(--shuD);transform:translateY(3px)}
 .btn.big{font-size:21px;min-height:58px;letter-spacing:.06em}
-.btn.ghost{background:transparent}
-.btn.round{width:48px;padding:0;border-radius:50%}
-.icon-btn{width:44px;height:44px;border:0;background:transparent;color:inherit;display:grid;place-items:center;border-radius:12px;cursor:pointer}
-.bar{display:flex;align-items:center;gap:4px;height:48px;padding:0 6px;flex:none}
-.bar h2{margin:0;font:900 19px/1 var(--serif);letter-spacing:.08em}
+.btn.round{width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;flex:none}
+.btn.sq{flex:none;width:56px;padding:0}
+.btn .gunbai .gb{fill:rgba(255,255,255,.22)}
+.btn .gunbai{width:28px;height:28px;overflow:visible;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icon-btn{width:44px;height:44px;border:0;background:transparent;color:inherit;display:grid;place-items:center;border-radius:4px;cursor:pointer;padding:0}
+/* 見出し: 水引幕の紫の帯 */
+.bar{display:flex;align-items:center;gap:4px;height:50px;padding:0 6px;flex:none;max-width:none!important;color:var(--kinari);background:var(--maku);background-image:linear-gradient(transparent 82%,rgba(0,0,0,.22)),repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.10) 46px 48px);box-shadow:0 3px 0 var(--wara),0 6px 10px rgba(0,0,0,.3);position:relative;z-index:2}
+.bar h2{margin:0;font:900 19px/1 var(--serif);letter-spacing:.12em}
+.desk .bar{margin-top:calc(-1 * var(--top));padding-top:var(--top);height:calc(50px + var(--top))}
 
 /* タイトル */
-#title{background:var(--navyD)}
+#title{background:var(--hall)}
 #title>*{max-width:none}
 #titleArena{position:absolute;inset:0;width:100%;height:100%}
-.snd{position:absolute;right:6px;top:calc(var(--top) + 6px);color:#f6efde;z-index:3}
-.t-head{position:relative;z-index:2;padding:calc(10vh) 0 0 7vw;pointer-events:none;color:#f6efde}
-.kicker{display:inline-block;margin:0 0 .5em;padding:.28em .8em;background:var(--red);color:#fbf6ea;font:900 clamp(15px,4.4vw,22px)/1 var(--serif);letter-spacing:.3em;transform:rotate(-3deg);box-shadow:3px 3px 0 rgba(0,0,0,.35)}
-.logo{margin:0;font:900 clamp(54px,17vw,110px)/.98 var(--serif);letter-spacing:.02em;color:#f6efde;text-shadow:0 3px 0 #0d1130,3px 5px 0 rgba(0,0,0,.25)}
-.en{margin:.7em 0 0;font:700 12px/1 var(--sans);letter-spacing:.5em;color:#b6bbd2}
+.snd{position:absolute;right:6px;top:calc(var(--top) + 6px);color:var(--kinari);z-index:3;background:rgba(30,18,12,.5)}
+.t-head{position:relative;z-index:2;padding:9vh 0 0 6vw;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(10,5,2,.45))}
+/* 題名: 書き初めの半紙を貼った札 */
+.banner{display:inline-block;position:relative;padding:20px 26px 16px 22px;background:var(--hanshi);background-image:var(--fiber);clip-path:var(--torn);transform:rotate(-2deg);transform-origin:0 0}
+.kicker{display:inline-block;margin:0 0 .45em;padding:.32em .6em .3em;background:var(--sumi);color:var(--hanshi);font:900 clamp(13px,3.8vw,19px)/1 var(--serif);letter-spacing:.32em;border-radius:2px}
+.logo{margin:0;font:900 clamp(50px,15.5vw,100px)/1 var(--serif);letter-spacing:.01em;color:var(--sumi)}
+.en{margin:.6em 0 0;font:700 11px/1 var(--sans);letter-spacing:.5em;color:var(--sumi2)}
+:lang(en) .en,:lang(ko) .en{display:none}
 .t-foot{position:absolute;z-index:3;left:0;right:0;bottom:0;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:center;padding:0 22px calc(var(--bot) + 22px)}
 .t-foot .big{flex:1;max-width:340px}
-.t-foot .round{color:#f6efde;border-color:#f6efde}
 
 /* お絵描き */
-.padbox{flex:1;min-height:0;display:grid;place-items:center;padding:6px 12px}
-#pad{display:block;background:#fbf6ea;border:3px solid var(--ink);border-radius:6px;box-shadow:4px 5px 0 rgba(28,28,34,.28);background-image:linear-gradient(rgba(150,120,80,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(150,120,80,.10) 1px,transparent 1px);background-size:12.5% 12.5%;cursor:crosshair}
-.tools{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 8px 2px;flex:none}
-.tool,.wbtn{width:40px;height:40px;border:2.5px solid var(--ink);background:var(--paper2);border-radius:10px;display:grid;place-items:center;color:var(--ink);cursor:pointer;padding:0}
-.tool.on,.wbtn.on{background:var(--ink);color:var(--paper2)}
-.tool:disabled{opacity:.3}
+.padbox{flex:1;min-height:0;display:grid;place-items:center;padding:12px 16px 8px}
+/* 二つ折りの紙の片面: 上の辺が折り目。後ろの半分の端が少しのぞく */
+.sheet{position:relative;line-height:0;filter:drop-shadow(4px 6px 0 rgba(26,16,10,.45))}
+.sheet::before{content:"";position:absolute;left:6px;right:-7px;top:2px;bottom:-9px;background:#ddd1b6;background-image:var(--fiber);box-shadow:inset 0 -2px 0 rgba(120,95,60,.18);z-index:0;pointer-events:none}
+.sheet canvas{position:relative;z-index:1}
+.sheet .fold{position:absolute;left:0;right:0;top:0;height:22px;z-index:2;pointer-events:none;background:linear-gradient(rgba(90,70,45,.38),rgba(90,70,45,.14) 30%,transparent);border-top:2.5px solid rgba(80,60,38,.7)}
+.sheet .fold::after{content:"";position:absolute;left:0;right:0;top:-2px;height:1px;background:rgba(255,255,255,.6)}
+#pad{display:block;border:0;background:var(--hanshi);background-image:var(--fiber);cursor:crosshair}
+.tray{flex:none;margin:4px auto 0;width:calc(100% - 24px);max-width:440px;padding:6px 6px 8px;background:var(--woodD);background-image:var(--grain);border-radius:6px;box-shadow:inset 0 2px 4px rgba(0,0,0,.45),0 1px 0 rgba(255,220,170,.12)}
+.tools{display:flex;align-items:center;justify-content:center;gap:4px;padding:2px 0 4px}
+.tool,.wbtn{width:40px;height:40px;border:0;background:var(--kinari);border-radius:3px;display:grid;place-items:center;color:var(--sumi);cursor:pointer;padding:0;box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.tool.on,.wbtn.on{background:var(--sumi);color:var(--kinari);box-shadow:inset 0 0 0 2px var(--kinari);transform:translateY(2px)}
+.tool:disabled{opacity:.35}
 .wbtn i{display:block;width:var(--d);height:var(--d);border-radius:50%;background:currentColor}
-.sep{width:1px;height:26px;background:rgba(28,28,34,.35);margin:0 4px}
-.colors{display:flex;justify-content:center;gap:7px;padding:6px 10px;flex:none}
-.sw{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--ink);padding:0;cursor:pointer;background:var(--c)}
-.sw.on{box-shadow:0 0 0 3px var(--paper),0 0 0 5.5px var(--ink)}
-.foot{flex:none;padding:8px 18px calc(var(--bot) + 14px);display:flex;gap:12px}
+.sep{width:1px;height:26px;background:rgba(239,229,207,.25);margin:0 3px}
+.colors{display:flex;justify-content:center;gap:7px;padding:4px 4px 0}
+.sw{width:32px;height:32px;border-radius:50%;border:0;padding:0;cursor:pointer;background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 2px rgba(239,229,207,.35)}
+.sw.on{box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 3px var(--woodD),0 0 0 5.5px var(--kinari)}
+.foot{flex:none;padding:10px 18px calc(var(--bot) + 14px);display:flex;gap:12px}
 .foot .big{flex:1}
-.msg{margin:0;text-align:center;font:800 14px/1.3 var(--sans);color:var(--red);padding:0 14px 2px;flex:none}
+.msg{margin:6px auto 0;text-align:center;font:800 14px/1.3 var(--sans);color:var(--sumi);background:var(--kinari);padding:6px 12px;flex:none;width:auto!important;border-radius:3px}
 
-/* 力士確認 */
-.prevbox{flex:1;min-height:0;display:grid;place-items:center;padding:8px 20px}
-#prevCv{width:100%;height:100%;max-height:420px}
-.namebox{display:flex;align-items:center;gap:12px;margin:6px 18px 4px;padding:8px 14px;background:var(--paper2);border:2.5px solid var(--ink);border-radius:12px;width:calc(100% - 36px)}
-.namebox span{font:900 14px/1 var(--serif);letter-spacing:.2em;flex:none}
-.namebox input{flex:1;min-width:0;border:0;background:transparent;font:800 22px/1.2 var(--sans);color:var(--ink);outline:0;padding:6px 0;text-align:center}
-.foot.two .ghost{flex:none}
+/* 力士の確認 */
+.prevbox{flex:1;min-height:0;display:grid;place-items:center;padding:10px 20px 4px}
+#prevCv{width:100%;height:100%;max-height:440px}
+/* しこ名: 千社札 */
+.namebox{display:flex;align-items:stretch;margin:6px 18px 4px;width:calc(100% - 36px);background:var(--hanshi);background-image:var(--fiber);border-radius:2px;box-shadow:inset 0 0 0 2px var(--sumi),inset 0 0 0 5px var(--hanshi),inset 0 0 0 6px var(--sumi),0 4px 10px rgba(20,10,4,.4);padding:6px}
+.namebox span{display:grid;place-items:center;padding:0 12px;background:var(--sumi);color:var(--hanshi);font:900 14px/1.1 var(--serif);letter-spacing:.2em;flex:none;max-width:40%;text-align:center}
+:lang(ja) .namebox span{writing-mode:vertical-rl;letter-spacing:.1em;padding:8px 6px}
+.namebox input{flex:1;min-width:0;border:0;background:transparent;font:900 28px/1.2 var(--serif);color:var(--sumi);outline:0;padding:8px 6px;text-align:center;letter-spacing:.1em}
+.foot.two .sub{flex:none;padding:14px 12px;font-size:16px;gap:6px}
+.foot.two .big{font-size:19px;padding:14px 10px;white-space:nowrap;letter-spacing:.02em}
 
-/* 対戦相手 */
-.modes{padding:14px 18px;display:flex;flex-direction:column;gap:14px}
-.card{background:var(--paper2);border:2.5px solid var(--ink);border-radius:16px;padding:16px;box-shadow:4px 5px 0 rgba(28,28,34,.28)}
-.card h3{margin:0 0 12px;font:900 22px/1 var(--serif);letter-spacing:.08em}
-.card.off{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center}
-.card.off h3{margin:0}.card.off p{margin:0;font:800 13px/1 var(--sans)}
-.diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.diff{padding:16px 4px;font-size:16px}
+/* 対戦相手: 番付表に木札を掛ける */
+.modes{flex:1;min-height:0;padding:16px 16px calc(var(--bot) + 16px);display:flex;flex-direction:column;justify-content:center;gap:18px;filter:drop-shadow(0 6px 8px rgba(10,5,2,.4))}
+.banzuke{position:relative;background:var(--hanshi);background-image:var(--fiber);padding:18px 16px 20px;clip-path:var(--torn)}
+.banzuke h3{margin:0 0 14px;padding-bottom:10px;font:900 24px/1 var(--serif);letter-spacing:.1em;text-align:center;border-bottom:3px double var(--sumi)}
+.diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.diff{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;min-height:clamp(150px,30svh,230px);padding:26px 4px 16px;border:0;border-radius:3px;cursor:pointer;color:var(--sumi);background:#d9bf93;background-image:repeating-linear-gradient(2deg,rgba(110,70,30,.12) 0 1px,transparent 1px 6px),linear-gradient(90deg,rgba(0,0,0,.06),transparent 30%,transparent 70%,rgba(0,0,0,.08));clip-path:polygon(0 10px,10px 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);box-shadow:inset 0 -4px 0 rgba(90,55,20,.35)}
+.diff:active{transform:translateY(2px)}
+.diff .hole{position:absolute;top:9px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--wood);box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.diff b{font:900 22px/1.1 var(--serif);letter-spacing:.06em}
+:lang(ja) .diff b{writing-mode:vertical-rl;letter-spacing:.18em;font-size:26px}
+:lang(en) .diff b,:lang(ko) .diff b{font-size:19px;margin-top:22px}
+/* 強さは星取の白星・黒星で */
+.stars{display:flex;gap:4px}
+.stars i{width:12px;height:12px;border-radius:50%;border:2px solid var(--sumi);display:block}
+.stars i.on{background:var(--sumi)}
+.card.off{font:inherit;color:var(--kinari);text-align:left;cursor:pointer;width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:2px dashed rgba(239,229,207,.45);border-radius:4px;background:rgba(0,0,0,.18)}
+.card.off h3{margin:0;flex:1;font:900 19px/1.1 var(--serif);letter-spacing:.08em}
+.card.off .pair{width:40px;height:24px;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none;opacity:.8}
+.card.off .soon{margin:0;padding:6px 10px;background:var(--kinari);color:var(--sumi);font:800 12px/1 var(--sans);letter-spacing:.05em;transform:rotate(4deg);border-radius:2px}
 
 /* 対戦 */
-#battle{background:var(--navyD)}
+#battle{background:var(--hall)}
 #battle>*{max-width:none}
 #arena{flex:1;min-height:0;width:100%;display:block}
-.quit{position:absolute;left:4px;top:calc(var(--top) + 4px);color:#f6efde;z-index:3;background:rgba(0,0,0,.18)}
-.cd{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;z-index:4;font:900 clamp(84px,30vw,170px)/1 var(--serif);color:#f6efde;text-shadow:0 4px 0 #0d1130,5px 7px 0 rgba(0,0,0,.3)}
-.cd.go{font-size:clamp(54px,18vw,110px);color:#ffe9a8}
+.quit{position:absolute;left:6px;top:calc(var(--top) + 6px);color:var(--kinari);z-index:3;background:rgba(30,18,12,.5)}
+.cd{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;z-index:4;font:900 clamp(84px,30vw,170px)/1 var(--serif);color:var(--hanshi);text-shadow:0 4px 0 var(--sumi),4px 8px 10px rgba(0,0,0,.35)}
+.cd.go{font-size:clamp(54px,18vw,110px)}
 .cd.pop{animation:pop .5s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes pop{0%{transform:scale(1.8);opacity:0}30%{opacity:1}100%{transform:scale(1)}}
-.tapzone{position:relative;flex:none;padding:6px 18px calc(var(--bot) + 16px);display:flex;justify-content:center;background:linear-gradient(#1c2240,#161b34)}
-.tap{width:100%;max-width:420px;height:clamp(110px,22svh,190px);border:3px solid var(--ink);border-bottom-width:10px;border-radius:26px;background:var(--kraft);color:#f6efde;font:900 clamp(52px,16vw,72px)/1 var(--serif);letter-spacing:.1em;text-shadow:0 3px 0 var(--kraftD);cursor:pointer;touch-action:none;padding:0;display:grid;place-items:center;background-image:repeating-linear-gradient(8deg,rgba(143,98,52,.18) 0 2px,transparent 2px 9px)}
-.tap:disabled{filter:saturate(.3) brightness(.8)}
-.tap.down{transform:translateY(7px);border-bottom-width:3px}
-.finger{position:absolute;left:50%;top:44%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:4px solid #f6efde;background:rgba(246,239,222,.35);pointer-events:none;animation:fing .6s ease-in-out infinite alternate}
+/* トン: 土俵にした段ボール箱のふちを指でたたく */
+.tapzone{position:relative;flex:none;padding:14px 18px calc(var(--bot) + 16px);display:flex;justify-content:center;background:var(--woodD);background-image:var(--grain);box-shadow:inset 0 3px 6px rgba(0,0,0,.5)}
+.tap{position:relative;width:100%;max-width:420px;height:clamp(104px,21svh,184px);border:0;border-radius:4px;background-color:var(--kraft);color:var(--sumi);font:900 clamp(52px,16vw,72px)/1 var(--serif);letter-spacing:.12em;cursor:pointer;touch-action:none;padding:0;display:grid;place-items:center;background-image:radial-gradient(circle at 50% 0,rgba(138,96,54,.6) 0 3px,transparent 3.5px),linear-gradient(var(--kraftD),var(--kraftD)),repeating-linear-gradient(90deg,rgba(138,96,54,.12) 0 1px,transparent 1px 12px);background-size:9px 12px,100% 3px,auto;background-repeat:repeat-x,no-repeat,repeat;background-position:0 0,0 11px,0 0;box-shadow:0 10px 0 var(--kraftD),0 14px 16px rgba(0,0,0,.4)}
+.tap span{position:relative;top:5px;text-shadow:0 1px 0 rgba(255,230,190,.4)}
+.tap:disabled{filter:saturate(.4) brightness(.7)}
+.tap.down{transform:translateY(8px);box-shadow:0 2px 0 var(--kraftD),0 4px 6px rgba(0,0,0,.4)}
+.finger{position:absolute;left:50%;top:44%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:4px solid var(--hanshi);background:rgba(248,243,231,.35);pointer-events:none;animation:fing .6s ease-in-out infinite alternate}
 @keyframes fing{from{transform:translateY(-6px) scale(1)}to{transform:translateY(8px) scale(.82)}}
-.result{position:absolute;inset:0;z-index:6;background:rgba(14,18,38,.55);display:grid;place-items:center;padding:20px;animation:fade .3s}
+
+/* 結果: 半紙に判を押す */
+.result{position:absolute;inset:0;z-index:6;background:rgba(24,14,8,.62);display:flex;align-items:center;justify-content:center;padding:14px 12px calc(var(--bot) + 10px);animation:fade .3s}
 @keyframes fade{from{opacity:0}}
-.rcard{width:100%;max-width:340px;background:var(--paper2);border:3px solid var(--ink);border-radius:18px;padding:22px 20px 20px;display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center;box-shadow:5px 7px 0 rgba(0,0,0,.35)}
-.stamp{align-self:center;width:128px;height:128px;border-radius:50%;border:7px solid var(--red);color:var(--red);display:grid;place-items:center;font:900 52px/1 var(--serif);letter-spacing:0;transform:rotate(-8deg);animation:stamp .5s cubic-bezier(.2,.9,.3,1.2)}
-.stamp.lose{border-color:#3a4366;color:#3a4366}
-@keyframes stamp{0%{transform:rotate(-8deg) scale(2.2);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:1}}
-.rtime{margin:0;font:800 16px/1 var(--sans)}
-.how{position:fixed;inset:0;z-index:20;background:rgba(14,18,38,.72);display:grid;place-items:center;padding:20px}
-.hcard{width:100%;max-width:360px;background:var(--paper2);border:3px solid var(--ink);border-radius:18px;padding:22px 18px;display:flex;flex-direction:column;gap:18px}
-.hcard ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px}
-.hcard li{display:flex;gap:12px;align-items:center;font:800 17px/1.4 var(--sans)}
-.hcard b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper2);display:grid;place-items:center;font:900 18px/1 var(--serif)}
-@media (min-width:800px){.t-head{padding-left:max(7vw,calc(50vw - 360px))}.logo{font-size:96px}}
+.rcard{width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px;align-items:stretch;text-align:center;filter:drop-shadow(0 8px 10px rgba(10,5,2,.45))}
+.rsheet{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 16px 20px;background:var(--hanshi);background-image:var(--fiber);clip-path:var(--torn)}
+.stamp{width:min(128px,19svh);height:min(128px,19svh);border-radius:50%;border:6px solid var(--shu);box-shadow:inset 0 0 0 3px var(--hanshi),inset 0 0 0 5px var(--shu);color:var(--shu);display:grid;place-items:center;font:900 min(48px,7svh)/1 var(--serif);letter-spacing:0;transform:rotate(-8deg);animation:stamp .5s cubic-bezier(.2,.9,.3,1.2);opacity:.92}
+.stamp.lose{border-color:var(--sumi);color:var(--sumi);box-shadow:inset 0 0 0 3px var(--hanshi),inset 0 0 0 5px var(--sumi)}
+:lang(en) .stamp,:lang(ko) .stamp{font-size:min(34px,5svh)}
+@keyframes stamp{0%{transform:rotate(-8deg) scale(2.2);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:.92}}
+.rtime{margin:0;font:800 16px/1 var(--serif);letter-spacing:.12em;color:var(--sumi2)}
+.btn.x svg{width:20px;height:20px}
+.rbtns{display:flex;gap:10px;align-items:stretch}.rbtns .hwrap{display:contents}.rbtns .big{flex:1;min-width:0;padding:14px 8px;white-space:nowrap;letter-spacing:.02em;font-size:clamp(17px,5.4vw,21px)}
+
+/* 遊び方 */
+.how{position:fixed;inset:0;z-index:20;background:rgba(24,14,8,.72);display:grid;place-items:center;padding:20px}
+.hcard{width:100%;max-width:360px;background:var(--hanshi);background-image:var(--fiber);clip-path:var(--torn);padding:24px 18px 22px;display:flex;flex-direction:column;gap:18px}
+.hcard ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px}
+.hcard li{display:flex;gap:12px;align-items:center;font:800 16px/1.45 var(--sans);padding-bottom:14px;border-bottom:1px solid rgba(37,32,27,.15)}
+.hcard li:last-child{border-bottom:0;padding-bottom:0}
+.hcard li svg{flex:none;width:46px;height:46px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hcard .ink{stroke:var(--sumi);stroke-width:2.2}.hcard .ink.thin{stroke-width:1.6;opacity:.7}
+.hcard .pp{fill:var(--kinari);stroke:var(--sumi);stroke-width:1.8}
+.hcard .kr{fill:var(--kraft);stroke:var(--kraftD);stroke-width:1.5}
+
+@media (min-width:800px){.t-head{padding-left:max(6vw,calc(50vw - 360px))}.logo{font-size:80px}}
 :root:lang(ko){--sans:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--serif:"Nanum Myeongjo","AppleMyungjo","Apple SD Gothic Neo","Malgun Gothic",serif}
 :lang(ko) body{word-break:keep-all}
-:lang(en) .logo{font-size:clamp(46px,14vw,92px)}:lang(ko) .logo{font-size:clamp(50px,15vw,100px)}
-.btn.x{flex:none;width:54px;padding:0;display:grid;place-items:center}.btn.x svg{width:20px;height:20px}
-.rbtns{display:flex;gap:10px;align-items:stretch}.rbtns .big{flex:1}
-.card.off .soon{padding:6px 10px;border:2px dashed var(--ink);border-radius:99px;font-size:12px;letter-spacing:.05em}
-.lang{position:absolute;left:auto;width:max-content;right:56px;top:calc(var(--top) + 6px);z-index:3;height:44px;padding:0 12px;border:0;border-radius:22px;background:rgba(16,20,34,.45);color:#f6efde;font:800 14px/1 var(--sans);display:flex;align-items:center;gap:5px;cursor:pointer}
-.lang .ic{width:18px;height:18px;stroke:#f6efde;stroke-width:2}.lang i{font-style:normal;font-size:11px}
-#langMenu{position:absolute;left:auto;width:max-content;right:56px;top:calc(var(--top) + 54px);z-index:20;display:flex;flex-direction:column;min-width:132px;background:rgba(16,20,34,.97);border:1px solid #6b74a8;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-#langMenu button{height:44px;padding:0 16px;text-align:left;font:700 15px/1 var(--sans);color:#f6efde;background:none;border:0;cursor:pointer}
-#langMenu button+button{border-top:1px solid rgba(255,255,255,.12)}
-#langMenu button[aria-checked="true"]{color:#ffd700;background:rgba(255,215,0,.1)}
-#loading{position:fixed;inset:0;z-index:100;background:#232a44;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s}
-#loading svg{width:120px;height:90px;overflow:visible}#loading .ld{animation:ldTilt .5s ease-in-out infinite alternate;transform-origin:40px 36px}
+:lang(en) .logo{font-size:clamp(42px,12.5vw,84px)}:lang(ko) .logo{font-size:clamp(46px,14vw,92px)}
+.lang{position:absolute;left:auto;width:max-content;right:56px;top:calc(var(--top) + 6px);z-index:3;height:44px;padding:0 12px;border:0;border-radius:4px;background:rgba(30,18,12,.5);color:var(--kinari);font:800 14px/1 var(--sans);display:flex;align-items:center;gap:5px;cursor:pointer}
+.lang .ic{width:18px;height:18px;stroke:var(--kinari);stroke-width:2}.lang .caret{width:10px;height:10px;stroke:var(--kinari);stroke-width:1.6;fill:none}
+#langMenu{position:absolute;left:auto;width:max-content;right:56px;top:calc(var(--top) + 54px);z-index:20;display:flex;flex-direction:column;min-width:132px;background:var(--hanshi);background-image:var(--fiber);box-shadow:0 8px 24px rgba(0,0,0,.5);border-radius:3px;overflow:hidden}
+#langMenu button{height:44px;padding:0 16px;text-align:left;font:700 15px/1 var(--sans);color:var(--sumi);background:none;border:0;cursor:pointer}
+#langMenu button+button{border-top:1px solid rgba(37,32,27,.15)}
+#langMenu button[aria-checked="true"]{background:var(--sumi);color:var(--hanshi)}
+#loading{position:fixed;inset:0;z-index:100;background:var(--hall);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s}
+#loading svg{width:120px;height:90px;overflow:visible}#loading .ld{animation:ldTilt .5s ease-in-out infinite alternate;transform-origin:40px 38px}
 @keyframes ldTilt{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
-#loading p{margin:0;font:800 15px/1 var(--serif);color:#f6efde;letter-spacing:.14em}
-#loadBar{width:150px;height:4px;background:rgba(255,255,255,.16);overflow:hidden}#loadBar i{display:block;height:100%;width:40%;background:#ffd700;animation:ldBar 1s ease-in-out infinite alternate}
+#loading p{margin:0;font:800 15px/1 var(--serif);color:var(--kinari);letter-spacing:.14em}
+#loadBar{width:150px;height:4px;background:rgba(255,255,255,.14);overflow:hidden}#loadBar i{display:block;height:100%;width:40%;background:var(--wara);animation:ldBar 1s ease-in-out infinite alternate}
 @keyframes ldBar{from{margin-left:0}to{margin-left:60%}}
 
-.toast{position:fixed;left:50%;top:calc(var(--top) + 64px);transform:translateX(-50%);z-index:60;max-width:86vw;padding:10px 18px;border-radius:99px;background:rgba(16,20,34,.92);color:#f6efde;font:800 15px/1.3 var(--sans);text-align:center;pointer-events:none}
+.toast{position:fixed;left:50%;top:calc(var(--top) + 64px);transform:translateX(-50%);z-index:60;max-width:86vw;padding:10px 18px;border-radius:3px;background:var(--hanshi);color:var(--sumi);font:800 15px/1.3 var(--sans);text-align:center;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+/* 横丁の広告: スタートはボタンの列の下に折り返す・結果中はトンを隠す */
 .t-foot{flex-wrap:wrap}
 .t-foot #tmStartAd{flex-basis:100%}
 #battle:has(#result:not([hidden])) .tap{visibility:hidden}

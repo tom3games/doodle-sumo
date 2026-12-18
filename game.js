@@ -1,10 +1,10 @@
-import { createMatch, step, P, DT } from './sim.js?v=1'
+import { createMatch, step, P, DT } from './sim.js?v=2'
 import { makeBot, botTap } from './bots.js?v=1'
 import { Pad, COLORS, WIDTHS } from './pad.js?v=1'
-import { Arena } from './arena.js?v=1'
-import { paperize, makeDoodle, DOODLES } from './sprite.js?v=1'
+import { Arena, drawPaperDoll } from './arena.js?v=2'
+import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=2'
 import * as store from './store.js?v=1'
-import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=2'
+import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=3'
 
 const $ = id => document.getElementById(id)
 const Snd = window.Snd
@@ -74,17 +74,78 @@ $('btnDone').onclick = async () => {
 }
 let pending = null
 // ---------- 力士の確認 ----------
+// 確認画面: 二つ折りの紙に描いた絵を、はさみで切り抜き（2枚いっしょに）、パカッと開いて立たせる。1回だけ動く
+function outlineOf(spr) {
+  if (spr.outline) return spr.outline
+  const w = spr.cv.width, h = spr.cv.height, c = document.createElement('canvas'); c.width = w; c.height = h
+  const x = c.getContext('2d'), t = document.createElement('canvas'); t.width = w; t.height = h
+  const tx = t.getContext('2d'); tx.drawImage(spr.cv, 0, 0); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#5a4a36'; tx.fillRect(0, 0, w, h)
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; x.drawImage(t, Math.cos(a) * 3, Math.sin(a) * 3) }
+  x.globalCompositeOperation = 'destination-out'; x.drawImage(spr.cv, 0, 0)
+  return spr.outline = c
+}
 async function drawPreview() {
   if (!pending) return
-  const bmp = await createImageBitmap(pending.blob); const spr = paperize(bmp)
+  const bmp = await createImageBitmap(pending.blob); const spr = paperize(bmp), sh = shapeOf(spr), D = sh.draw
   const cv = $('prevCv'), r = cv.getBoundingClientRect(), dpr = Math.min(2.5, devicePixelRatio || 1)
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr)
-  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height)
-  const k = Math.min((r.width * 0.8) / spr.w, (r.height * 0.82) / spr.h), w = spr.w * k, h = spr.h * k, cx = r.width / 2, by = r.height * 0.5 + h / 2
-  c.fillStyle = 'rgba(60,38,14,.25)'; c.beginPath(); c.ellipse(cx + 4, by + 8, Math.max(40, w * 0.34), 14, 0, 0, 7); c.fill()
-  c.fillStyle = '#8f7f62'; c.beginPath(); c.ellipse(cx + 3, by + 3, Math.max(36, w * 0.3), 13, 0, 0, 7); c.fill()
-  c.fillStyle = '#efe5cd'; c.beginPath(); c.ellipse(cx, by, Math.max(36, w * 0.3), 13, 0, 0, 7); c.fill(); c.strokeStyle = '#b9a98a'; c.lineWidth = 2; c.stroke()
-  c.drawImage(spr.cv, cx - w / 2, by - h - 2, w, h)
+  const c = cv.getContext('2d'), W = r.width, H = r.height, ky = 0.45
+  // 物理の単位 → 画面。紙（折った台紙）ごと入る大きさ
+  const cardW = sh.prof.reduce((m, q) => q ? Math.max(m, q[0], q[1]) : m, 0) * 2 + 30, cardH = sh.h + 22
+  const s = Math.min(W * 0.78 / cardW, H * 0.6 / cardH), fx = W / 2, fy = H * 0.5 + sh.h * s * 0.45
+  const cutL = -cardW / 2 * s, cutT = -(sh.h + 0) * s, cw = cardW * s, ch = cardH * s
+  const D2 = D, k = D2.k * s, ox = -D2.axis * k, oy = -(D2.y1 + 1) * k, dw = spr.cv.width * k, dh = spr.cv.height * k
+  const t0 = performance.now(), id = (drawPreview.id = (drawPreview.id || 0) + 1)
+  let sCut = 0, sOpen = 0
+  // 台紙を切った残り（絵の形をくり抜いた紙）。落ちていく
+  const scrap = document.createElement('canvas'); scrap.width = Math.ceil(cw * dpr); scrap.height = Math.ceil(ch * dpr)
+  { const x = scrap.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = '#f4ecd9'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'destination-out'; x.drawImage(spr.cv, ox - cutL, oy - cutT, dw, dh) }
+  const tick = () => {
+    if (id !== drawPreview.id || cur !== 'confirm') return
+    const t = (performance.now() - t0) / 1000
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H)
+    // 置き台の明かり
+    const g = c.createRadialGradient(fx, fy, 4, fx, fy, W * 0.42); g.addColorStop(0, 'rgba(204,159,102,0.5)'); g.addColorStop(1, 'rgba(204,159,102,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(fx, fy, W * 0.42, W * 0.42 * ky, 0, 0, 7); c.fill()
+    const cutK = Math.max(0, Math.min(1, (t - 0.45) / 0.8))     // はさみが一周する
+    const fall = Math.max(0, Math.min(1, (t - 1.3) / 0.45))     // 切りくずが落ちる
+    const ok = Math.max(0, Math.min(1, (t - 1.65) / 0.3)), open = ok < 1 ? Math.max(0, Math.sin(ok * Math.PI / 2) * 1.25 - 0.25 * ok * ok * ok) : 1
+    // 影
+    c.fillStyle = `rgba(50,30,10,${0.18 + 0.18 * open})`; c.beginPath(); c.ellipse(fx + 2, fy - 6 * ky * s * open, Math.max(sh.base, 10) * s * 1.4, (3 + 8 * open) * ky * s, 0, 0, 7); c.fill()
+    c.save(); c.translate(fx, fy)
+    if (fall < 1) {
+      // 二つ折りの台紙: 後ろの1枚が少し上・右にのぞく。上の辺が折り目
+      c.save(); c.globalAlpha = 1 - fall; c.translate(0, fall * fall * 60)
+      if (cutK < 1) {
+        c.fillStyle = '#d9cbaa'; c.fillRect(cutL + 4, cutT - 3, cw, ch)
+        c.fillStyle = '#f4ecd9'; c.fillRect(cutL, cutT, cw, ch)
+        c.fillStyle = 'rgba(90,70,40,0.25)'; c.fillRect(cutL, cutT, cw, 2)
+      } else {
+        c.drawImage(scrap, cutL, cutT, cw, ch)
+      }
+      c.restore()
+    }
+    if (fall >= 1) drawPaperDoll(c, spr, s, open, ky)
+    else {
+      c.drawImage(spr.cv, ox, oy, dw, dh)
+      // 切り取り線: 中心から一周するように見せる
+      if (cutK > 0 && cutK < 1) {
+        c.save(); c.beginPath(); c.moveTo(0, -sh.h * s / 2); c.arc(0, -sh.h * s / 2, Math.max(cw, ch), -Math.PI / 2, -Math.PI / 2 + cutK * Math.PI * 2); c.closePath(); c.clip()
+        c.drawImage(outlineOf(spr), ox, oy, dw, dh); c.restore()
+        // はさみ（刃の先が切り取り線の上を回る）
+        const a = -Math.PI / 2 + cutK * Math.PI * 2, rr = Math.max(cardW, sh.h) * s * 0.42
+        const hx = Math.cos(a) * rr, hy = -sh.h * s / 2 + Math.sin(a) * rr * (sh.h / Math.max(cardW, sh.h) + 0.2)
+        c.save(); c.translate(hx, hy); c.rotate(a + Math.PI / 2); c.scale(1.8, 1.8); c.strokeStyle = '#3a3a40'; c.lineWidth = 2.5; c.fillStyle = '#c8332b'
+        const op = Math.abs(Math.sin(t * 22)) * 0.35
+        for (const sg of [-1, 1]) { c.save(); c.rotate(sg * op); c.beginPath(); c.moveTo(0, 0); c.lineTo(sg * 3, -22); c.lineTo(0, -24); c.closePath(); c.fillStyle = '#c9cdd4'; c.fill(); c.stroke(); c.beginPath(); c.ellipse(sg * 6, 9, 5, 7, 0, 0, 7); c.fillStyle = '#c8332b'; c.fill(); c.restore() }
+        c.restore()
+      }
+    }
+    c.restore()
+    if (cutK > 0 && !sCut) { sCut = 1; sfx('paper', { vol: 0.5, rate: 1.4 }) }
+    if (ok > 0 && !sOpen) { sOpen = 1; sfx('paper', { vol: 0.9, rate: 1.2 }) }
+    if (t < 2.1) requestAnimationFrame(tick)
+  }
+  tick()
 }
 $('btnRedraw').onclick = () => { pad.reset(); show('draw') }
 $('nameIn').addEventListener('input', e => { const v = e.target.value; const g = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(v)].map(x => x.segment) : [...v]; if (g.length > 5) e.target.value = g.slice(0, 5).join('') })
@@ -106,10 +167,10 @@ function doodleSprite(id) { return doodleCache[id] || (doodleCache[id] = paperiz
 
 class Match {
   constructor(arena, o) {
-    this.arena = arena; this.o = o; this.seed = (Math.random() * 1e9) | 0; this.S = createMatch(this.seed); this.prev = snap(this.S)
+    this.arena = arena; this.o = o; this.seed = (Math.random() * 1e9) | 0; this.S = createMatch(this.seed, [o.spriteA && shapeOf(o.spriteA), o.spriteB && shapeOf(o.spriteB)]); this.prev = snap(this.S)
     this.R = mulberry(this.seed ^ 0x5bd1e995); this.acc = 0; this.t = 0; this.q = 0
     this.bots = [o.botA ? makeBot(o.botA.kind, o.botA.rate) : null, makeBot(o.botB.kind, o.botB.rate)]
-    arena.setWrestlers(o.spriteA, o.spriteB, o.names); arena.drop = [60, 60]
+    arena.setWrestlers(o.spriteA, o.spriteB, o.names); arena.drop = [60, 60]; arena.open = o.autoStart ? [1, 1] : [0, 0]
     this.phase = o.autoStart ? 'run' : 'intro'; this.pt = 0; this.countShown = -1; this.speed = 1; this.paused = false; this.endT = 0; this.landed = [0, 0]; this.firstTap = false
   }
   tapMe() { if (this.phase === 'run') this.q = Math.min(2, this.q + 1) }
@@ -119,11 +180,13 @@ class Match {
     let dt = Math.min(0.1, dtReal) * this.speed; this.t += dt
     this.arena.update(dtReal)
     this.pt += dt
-    if (this.phase === 'intro') { // 登場: 紙がひらひら落ちてくる
-      const k = Math.min(1, this.pt / 0.9); this.arena.drop = [60 * (1 - k) * (1 - k), 60 * (1 - k) * (1 - k)]
-      if (this.pt > 0.15 && !this.sIntro) { this.sIntro = 1; sfx('paper', { vol: 0.7 }) }
-      if (this.pt > 0.55 && this.sIntro === 1) { this.sIntro = 2; sfx('paper', { vol: 0.6 }) }
-      if (this.pt >= 1.0) { this.arena.drop = [0, 0]; this.arena.dohyoWob = 1.4; this.setPhase('count') }
+    if (this.phase === 'intro') { // 登場: 閉じたままの紙が土俵に落ち（〜0.7秒）、着いたらパカッと開いて立つ（〜1.1秒）
+      const k = Math.min(1, this.pt / 0.7); this.arena.drop = [60 * (1 - k) * (1 - k), 60 * (1 - k) * (1 - k)]
+      const ok = Math.max(0, Math.min(1, (this.pt - 0.72) / 0.3)), op = ok < 1 ? Math.sin(ok * Math.PI / 2) * 1.25 - 0.25 * ok * ok * ok : 1
+      this.arena.open = [Math.max(0, op), Math.max(0, op)]
+      if (this.pt > 0.1 && !this.sIntro) { this.sIntro = 1; sfx('paper', { vol: 0.6 }) }
+      if (this.pt > 0.72 && this.sIntro === 1) { this.sIntro = 2; this.arena.dohyoWob = 1.4; sfx('paper', { vol: 0.9, rate: 1.3 }) }
+      if (this.pt >= 1.2) { this.arena.drop = [0, 0]; this.arena.open = [1, 1]; this.setPhase('count') }
     } else if (this.phase === 'count') {
       const n = 3 - Math.floor(this.pt); if (n !== this.countShown && n >= 1) { this.countShown = n; this.o.onCount && this.o.onCount(String(n)) }
       if (this.pt >= 3) { this.o.onCount && this.o.onCount(t('go3')); this.setPhase('run'); sfx('tap', { vol: 0.9, rate: 0.8 }) }
@@ -151,8 +214,8 @@ class Match {
     const S = this.S, ar = this.arena
     if (this.o.silent) { S.events.length = 0; return }
     for (const e of S.events) {
-      if (e.k === 'tap') { const w = S.w[e.i]; if (e.i === 0 || this.o.sfxAll) sfx('tap', { vol: e.i === 0 ? 0.55 : 0.28, gap: 45, jitter: 0.08 }); if (e.i === 0 && !this.o.noRings) ar.addFx('tap', w.x, w.y); ar.dohyoWob = Math.min(1.6, ar.dohyoWob + 0.5) }
-      else if (e.k === 'bump') { sfx('bump', { vol: Math.min(1, 0.3 + e.s / 40), gap: 90 }); ar.shake = Math.min(7, ar.shake + e.s * 0.35); const a = S.w[0], b = S.w[1]; ar.addFx('bump', (a.x + b.x) / 2, (a.y + b.y) / 2, e.s) }
+      if (e.k === 'tap') { const w = S.w[e.i]; if (e.i === 0 || this.o.sfxAll) sfx('tap', { vol: e.i === 0 ? 0.55 : 0.28, gap: 45, jitter: 0.08 }); if (e.i === 0 && !this.o.noRings) ar.addFx('tap', w.x, w.y); ar.tapHop(e.i); ar.dohyoWob = Math.min(1.6, ar.dohyoWob + 0.5) }
+      else if (e.k === 'bump') { sfx('bump', { vol: Math.min(1, 0.3 + e.s / 40), gap: 90 }); ar.shake = Math.min(7, ar.shake + e.s * 0.35); const a = S.w[0], b = S.w[1]; ar.addFx('bump', (a.x + b.x) / 2, (a.y + b.y) / 2, e.s, e.h || 20) }
       else if (e.k === 'fall') { sfx('bump', { vol: 0.5, gap: 100, rate: 0.8 }) }
       else if (e.k === 'out') { sfx('fall', { vol: 0.9 }) }
     }
@@ -261,10 +324,13 @@ window.dsumo = {
 }
 onLang(() => { if (!me.blob) me.name = t('nobody'); const ni = $('nameIn'); if (ni && (!ni.value || ['ななし', 'Nobody', '무명'].includes(ni.value))) ni.value = t('nobody'); if (!$('result').hidden && lastRes) { $('stamp').textContent = t(lastRes.win ? 'win' : 'lose'); $('rtime').textContent = t('bout', lastRes.sec) } if (battleM) { battleM.arena.names = [me.name, cpuInfo ? t('c' + cpuInfo.id) : ''] } syncSnd() })
 applyLang()
-await loadSaved()
-if (['ななし', 'Nobody', '무명'].includes(me.name)) me.name = t('nobody')
-$('nameIn').value = t('nobody')
-show('title')
-requestAnimationFrame(loop)
-window.__dsumoReady = true
-{ const l = $('loading'); l.style.opacity = '0'; setTimeout(() => l.remove(), 400) }
+// 古い iOS（15 未満）はトップレベルの await で全体が構文エラーになるので、関数で包む
+;(async () => {
+  await loadSaved()
+  if (['ななし', 'Nobody', '무명'].includes(me.name)) me.name = t('nobody')
+  $('nameIn').value = t('nobody')
+  show('title')
+  requestAnimationFrame(loop)
+  window.__dsumoReady = true
+  { const l = $('loading'); l.style.opacity = '0'; setTimeout(() => l.remove(), 400) }
+})()

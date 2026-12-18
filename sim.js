@@ -6,13 +6,13 @@ export const P = {
   r: 22,             // 力士の足元の半径
   startX: 42,        // 開始位置（中心から。左右に向かい合う）
   // 紙の傾き（ぶつかった衝撃・押されて後ろへ傾く分）: ばね
-  K: 404, C: 8.5, tipAt: 0.85,   // これ以上傾くと転ぶ (rad)
+  K: 300, C: 8.5, tipAt: 0.85,   // これ以上傾くと転ぶ (rad)
   tapKick: 2.2,      // トントン1回の傾きの揺れ（見た目の「トン」）
   tapGap: 4,         // 受け付ける最小の間隔(tick)。60/4=15回/秒まで
   // 押す速さ（回/秒）→ 前に出る力。速いほど強い
   thrust: 25, pow: 0.45, wobSlip: 0.45, nz: 0.08, pulse: 0.5,
   // 速すぎると自分の体勢が崩れる: 速さ(ならした値)が wobFrom を超えた分だけ崩れが溜まり、1 で転ぶ。緩めると戻る
-  wobFrom: 6.8, wobGain: 0.16, wobRec: 0.25, wobWin: 0.7,
+  wobFrom: 6.8, wobGain: 0.18, wobRec: 0.25, wobWin: 0.7,
   mu: 3, visc: 3.0,  // 床の摩擦(減速 u/s^2)・粘り(1/s)
   rimGrip: 1.7,      // 土俵の縁（俵）での粘り倍率＝踏ん張り
   rimZone: 15,
@@ -21,14 +21,51 @@ export const P = {
   getUp: 1.5,        // 転んでから起き上がるまで(秒)。トントンで縮む
   getUpTap: 0.12,
   e: 0.34,           // 当たった時の反発
-  kickMax: 5, leanKick: 0.3,    // 当たった時、後ろに傾く量
-  leanPress: 0.02,  // 押されている間、後ろに傾く量
+  kickMax: 6, leanKick: 0.6,    // 当たった時、後ろに傾く量
+  leanPress: 0.08,  // 押されている間、後ろに傾く量
   yawK: 60, yawC: 13, // 相手のほうを向く力
   yawNoise: 0.35,     // トントンのたびの向きのぶれ (rad/s)
   hurryFrom: 12,     // これを過ぎると押し合いが激しくなる(秒)
   hurryRate: 0.06,
   shrinkFrom: 45, shrinkRate: 1.6, // 70秒を過ぎたら土俵が狭くなる
   outAt: 0.75,       // 重心が R + r*outAt を超えたら土俵の外
+}
+
+// 形が渡されない時の力士（検査用）。下から24段の [左の端, 右の端]
+const DEF_PROF = Array.from({ length: 24 }, (_, j) => { const f = j / 24; const w = f < 0.3 ? 13 : f < 0.5 ? 20 : f < 0.68 ? 27 : f < 0.74 ? 16 : 14; return [w, w] })
+export const DEFAULT_SHAPE = { h: 84, cg: 38, base: 16, mass: 1, prof: DEF_PROF }
+// 形から決まる強さ: 足を広く・重心を低くすると転びにくい。大きい（面積が広い）ほど重い
+export function tipOf(sh) { return clamp(0.35 + 0.9 * sh.base / sh.cg * 1.15, 0.55, 1.15) }
+export function footOf(sh) { return clamp(sh.base, 10, 30) }
+// 見た目と当たり判定で共通の、紙の傾き（画面の上で時計回りが正）
+export function rotOf(w) { const c = Math.cos(w.yaw); return w.lean * 0.78 * c + (!w.out && !w.fallen ? (c >= 0 ? 1 : -1) * Math.sin(w.wobPh || 0) * Math.min(1, w.wob || 0) * 0.3 : 0) }
+const BH = 3, NB = 44, RD = 10
+// 相手のいる側（sgn=+1 なら右）へ、高さごとに紙がどこまで出ているか
+function reach(w, sh, sgn) {
+  const th = rotOf(w), c = Math.cos(th), s = Math.sin(th), out = new Array(NB).fill(-1e9), n = sh.prof.length, dh = sh.h / n
+  for (let j = 0; j < n; j++) {
+    const p = sh.prof[j]; if (!p) continue
+    for (const hh of [(j + 0.25) * dh, (j + 0.75) * dh]) for (const ex of [-p[0], p[1]]) {
+      const x = ex * c + hh * s, y = hh * c - ex * s, b = Math.floor(y / BH)
+      if (b < 0 || b >= NB) continue
+      const v = x * sgn; if (v > out[b]) out[b] = v
+    }
+  }
+  return out
+}
+// 2体の紙がどれだけ重なっているか。返り値 { ov, nx, ny, hc }（重なっていなければ null）
+export function contact(S) {
+  const a = S.w[0], b = S.w[1], dx = b.x - a.x, dy = b.y - a.y, sg = dx >= 0 ? 1 : -1
+  const penY = 2 * RD - Math.abs(dy); if (penY <= 0) return null
+  const Ea = reach(a, S.sh[0], sg), Eb = reach(b, S.sh[1], -sg)
+  let best = -1e9
+  for (let k = 0; k < NB; k++) if (Ea[k] > -1e8 && Eb[k] > -1e8) best = Math.max(best, Ea[k] + Eb[k])
+  const penX = best - Math.abs(dx); if (penX <= 0) return null
+  let hs = 0, hn = 0
+  for (let k = 0; k < NB; k++) if (Ea[k] > -1e8 && Eb[k] > -1e8 && Ea[k] + Eb[k] >= best - 1.5) { hs += (k + 0.5) * BH; hn++ }
+  const hc = hs / hn
+  if (penX <= penY) return { ov: penX, nx: sg, ny: 0, hc }
+  return { ov: penY, nx: 0, ny: dy >= 0 ? 1 : -1, hc }
 }
 
 function rng(S) { // mulberry32
@@ -39,16 +76,20 @@ function rng(S) { // mulberry32
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v
 const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d }
 
-export function makeWrestler(i) {
-  const sx = i === 0 ? -P.startX : P.startX
+export function makeWrestler(i, sx = i === 0 ? -P.startX : P.startX) {
   return {
     x: sx, y: 0, vx: 0, vy: 0, yaw: i === 0 ? 0 : Math.PI, yawV: 0,
     lean: 0, leanV: 0, rate: 0, rate2: 0, nz: 0, wob: 0, wobPh: 0, shaky: 0, fallen: 0, fallT: 0, fallDir: 1, out: 0, z: 0, vz: 0, spin: 0, spinV: 0,
     lastTap: -99, lastTap0: -99, taps: 0, push: 0,
   }
 }
-export function createMatch(seed = 1) {
-  return { seed: seed | 0, tick: 0, phase: 'run', winner: -1, endTick: -1, R: P.R, w: [makeWrestler(0), makeWrestler(1)], events: [], stats: { bumps: 0, falls: [0, 0] } }
+// shapes: [左の力士の形, 右の力士の形]（sprite.js の shapeOf。物理に使う h・cg・base・mass・prof だけ見る）
+export function createMatch(seed = 1, shapes) {
+  const sh = [0, 1].map(i => { const s = shapes && shapes[i]; return s ? { h: s.h, cg: s.cg, base: s.base, mass: s.mass, prof: s.prof } : DEFAULT_SHAPE })
+  // 腕の長い絵どうしでも、始まりは少し離れて向かい合う
+  const ext = sh.map((s, i) => Math.max(...s.prof.map(p => p ? p[i === 0 ? 1 : 0] : 0)))
+  const sx = Math.max(P.startX, (ext[0] + ext[1]) / 2 + 7)
+  return { seed: seed | 0, tick: 0, phase: 'run', winner: -1, endTick: -1, R: P.R, sh, w: [makeWrestler(0, -sx), makeWrestler(1, sx)], events: [], stats: { bumps: 0, falls: [0, 0] } }
 }
 
 export const timeOf = S => S.tick * DT
@@ -62,7 +103,7 @@ export function step(S, taps) {
   const acc = [[0, 0], [0, 0]]
   for (let i = 0; i < 2; i++) {
     const w = W[i], o = W[1 - i]
-    if (w.out) { w.vz -= 420 * DT; w.z += w.vz * DT; w.spin += w.spinV * DT; w.x += w.vx * DT; w.y += w.vy * DT; w.vx *= 0.99; w.vy *= 0.99; continue }
+    if (w.out) { w.vz -= 420 * DT; w.z += w.vz * DT; w.spin += w.spinV * DT; w.x += w.vx * DT; w.y += w.vy * DT; w.vx *= 0.97; w.vy *= 0.97; continue }
     // ---- 入力 ----
     const ok = S.phase === 'run' && taps && taps[i] && S.tick - w.lastTap >= P.tapGap
     if (ok) {
@@ -90,7 +131,7 @@ export function step(S, taps) {
       w.leanV += (-P.K * w.lean - P.C * w.leanV) * DT
       w.lean += w.leanV * DT
       const tipW = w.wob >= 1
-      if (tipW || Math.abs(w.lean) > P.tipAt) { w.fallen = 1; w.fallT = 0; w.fallDir = tipW ? 1 : (w.lean > 0 ? 1 : -1); w.wob = 0; w.shaky = tipW ? 0.3 : 0; if (tipW) w.fallT = -1.0; S.stats.falls[i]++; S.events.push({ k: 'fall', i }) }
+      if (tipW || Math.abs(w.lean) > tipOf(S.sh[i])) { w.fallen = 1; w.fallT = 0; w.fallDir = tipW ? 1 : (w.lean > 0 ? 1 : -1); w.wob = 0; w.shaky = tipW ? 0.3 : 0; if (tipW) w.fallT = -1.0; S.stats.falls[i]++; S.events.push({ k: 'fall', i }) }
     } else if (w.fallen === 1) {
       const goal = w.fallDir * 1.45
       w.lean += (goal - w.lean) * Math.min(1, 9 * DT); w.leanV = 0
@@ -105,7 +146,7 @@ export function step(S, taps) {
     if (!w.fallen) {
       const idle = S.tick - w.lastTap
       w.nz = w.nz * 0.99 + (rng(S) * 2 - 1) * P.nz
-      const a = P.thrust * Math.pow(w.rate, P.pow) * (1 + w.nz) * (1 - P.wobSlip * Math.min(1, w.wob)) * (1 - P.pulse * 0.5 + P.pulse * Math.exp(-idle / 4)) * hurry
+      const a = P.thrust / Math.sqrt(S.sh[i].mass) * Math.pow(w.rate, P.pow) * (1 + w.nz) * (1 - P.wobSlip * Math.min(1, w.wob)) * (1 - P.pulse * 0.5 + P.pulse * Math.exp(-idle / 4)) * hurry
       acc[i][0] += hx * a; acc[i][1] += hy * a; w.push = a
     } else w.push = 0
     // ---- 向き ----
@@ -119,7 +160,8 @@ export function step(S, taps) {
     w.vx += acc[i][0] * DT; w.vy += acc[i][1] * DT
     const d = Math.hypot(w.x, w.y)
     // 縁の外へ重心が出たら、外向きに滑る
-    if (d > S.R && S.phase === 'run') { const k = P.slide * (d - S.R) / P.r; w.vx += (w.x / d) * k * DT; w.vy += (w.y / d) * k * DT }
+    const fr = footOf(S.sh[i])
+    if (d > S.R && S.phase === 'run') { const k = P.slide * (d - S.R) / fr; w.vx += (w.x / d) * k * DT; w.vy += (w.y / d) * k * DT }
     let mu = P.mu * (w.fallen ? P.fallMu : 1), vis = P.visc
     if (!w.fallen && d > S.R - P.rimZone) vis *= P.rimGrip
     const sp = Math.hypot(w.vx, w.vy)
@@ -129,41 +171,43 @@ export function step(S, taps) {
     }
     w.x += w.vx * DT; w.y += w.vy * DT
   }
-  // ---- 衝突 ----
+  // ---- 衝突: 切り抜いた紙の形どうしが重なったら当たる ----
   const a = W[0], b = W[1]
   if (!a.out && !b.out) {
-    let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6
-    const min = 2 * P.r
-    if (d < min) {
-      const nx = dx / d, ny = dy / d, ov = min - d
-      a.x -= nx * ov / 2; a.y -= ny * ov / 2; b.x += nx * ov / 2; b.y += ny * ov / 2
+    const ct = contact(S)
+    if (ct) {
+      const nx = ct.nx, ny = ct.ny, ov = ct.ov, hc = ct.hc, ma = S.sh[0].mass, mb = S.sh[1].mass, ia = 1 / ma, ib = 1 / mb
+      a.x -= nx * ov * ia / (ia + ib); a.y -= ny * ov * ia / (ia + ib); b.x += nx * ov * ib / (ia + ib); b.y += ny * ov * ib / (ia + ib)
       const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
       if (vn < 0) {
-        const j = -(1 + P.e) * vn / 2
-        a.vx -= j * nx; a.vy -= j * ny; b.vx += j * nx; b.vy += j * ny
+        const j = -(1 + P.e) * vn / (ia + ib)
+        a.vx -= j * nx * ia; a.vy -= j * ny * ia; b.vx += j * nx * ib; b.vy += j * ny * ib
         const hit = -vn
-        // ぶつかった衝撃で、それぞれ後ろに傾く（自分の向きに対して）
-        for (const [w, sgn] of [[a, -1], [b, 1]]) {
+        // ぶつかった衝撃で後ろに傾く。当たった所が自分の重心より高いほど、軽いほど大きく傾く
+        for (let k = 0; k < 2; k++) {
+          const w = k ? b : a, sgn = k ? 1 : -1
           if (!w.fallen) {
-            const fwd = Math.cos(w.yaw) * nx * -sgn + Math.sin(w.yaw) * ny * -sgn   // 相手が自分の前にいるほど1
-            w.leanV -= Math.min(P.kickMax, P.leanKick * hit * Math.max(0.2, fwd))
+            const fwd = Math.cos(w.yaw) * nx * -sgn + Math.sin(w.yaw) * ny * -sgn
+            const lev = clamp(hc / S.sh[k].cg, 0.3, 2.6)
+            w.leanV -= Math.min(P.kickMax, P.leanKick * hit * Math.max(0.2, fwd) * lev / Math.sqrt(S.sh[k].mass))
           }
         }
-        // 接線の速さの差が向きを回す（かすった時にくるっと回る）
         const tx = -ny, ty = nx, vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty
         a.yawV += vt * 0.02; b.yawV += vt * 0.02
-        if (hit > 5) { S.events.push({ k: 'bump', s: hit }); S.stats.bumps++ }
+        if (hit > 5) { S.events.push({ k: 'bump', s: hit, h: hc }); S.stats.bumps++ }
       }
-      // 押し合い中は、相手の前進力の分だけ後ろへ傾く
-      if (!a.fallen) a.leanV -= P.leanPress * b.push * Math.max(0, -(Math.cos(b.yaw) * nx + Math.sin(b.yaw) * ny))
-      if (!b.fallen) b.leanV -= P.leanPress * a.push * Math.max(0, (Math.cos(a.yaw) * nx + Math.sin(a.yaw) * ny))
-    }
+      if (ny === 0) {
+        const la = clamp(hc / S.sh[0].cg, 0.3, 2.6) / Math.sqrt(ma), lb = clamp(hc / S.sh[1].cg, 0.3, 2.6) / Math.sqrt(mb)
+        if (!a.fallen) a.leanV -= P.leanPress * la * b.push * Math.max(0, -(Math.cos(b.yaw) * nx))
+        if (!b.fallen) b.leanV -= P.leanPress * lb * a.push * Math.max(0, (Math.cos(a.yaw) * nx))
+      }
+      S.touch = hc
+    } else S.touch = 0
   }
   // ---- 場外判定 ----
   if (S.phase === 'run') {
     const dist = W.map(w => Math.hypot(w.x, w.y) - S.R)
-    const lim = P.r * P.outAt
-    const outs = [0, 1].filter(i => dist[i] > lim)
+    const outs = [0, 1].filter(i => dist[i] > footOf(S.sh[i]) * P.outAt)
     if (outs.length) {
       const loser = outs.length === 2 ? (dist[0] > dist[1] ? 0 : 1) : outs[0]
       S.phase = 'over'; S.winner = 1 - loser; S.endTick = S.tick

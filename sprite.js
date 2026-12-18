@@ -84,3 +84,41 @@ export function makeDoodle(id) {
   }
   return c
 }
+
+// ---- 切り抜いた紙の形（当たり判定と見た目の共通の物差し） ----
+// 紙の力士を boxW×boxH（物理の単位）に収め、下から N 段ごとに左右の端を測る。axis は足元の真ん中
+export const BOX_W = 66, BOX_H = 90, ROWS = 24
+export function shapeOf(spr) {
+  if (spr.shape) return spr.shape
+  const cv = spr.cv, w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data
+  const A = (x, y) => d[(y * w + x) * 4 + 3] > 60
+  let x0 = w, x1 = -1, y0 = h, y1 = -1
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 2) if (A(x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  if (x1 < 0) { x0 = 0; x1 = w - 1; y0 = 0; y1 = h - 1 }
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = Math.min(BOX_W / bw, BOX_H / bh)
+  // 段ごとの左右の端（px）。段の中の行をまとめて見る
+  const rowsPx = []
+  for (let j = 0; j < ROWS; j++) {
+    const ya = Math.round(y1 - (j + 1) * bh / ROWS) + 1, yb = Math.round(y1 - j * bh / ROWS)
+    let l = Infinity, r = -Infinity
+    for (let y = Math.max(y0, ya); y <= yb; y++) for (let x = x0; x <= x1; x++) if (A(x, y)) { if (x < l) l = x; break }
+    for (let y = Math.max(y0, ya); y <= yb; y++) for (let x = x1; x >= x0; x--) if (A(x, y)) { if (x > r) r = x; break }
+    rowsPx.push(l <= r ? [l, r] : null)
+  }
+  // 足元: 一番下の 8% の行に出ている紙の左右
+  let fl = Infinity, fr = -Infinity
+  for (let y = y1; y >= y1 - Math.max(2, bh * 0.08); y--) for (let x = x0; x <= x1; x++) if (A(x, y)) { if (x < fl) fl = x; if (x > fr) fr = x }
+  const axis = (fl + fr) / 2
+  // 面積・重心の高さ
+  let area = 0, my = 0
+  for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) if (A(x, y)) { area++; my += (y1 - y) }
+  const H = bh * k, cg = area ? (my / area) * k : H * 0.45
+  const areaU = area * 4 * k * k   // 物理の単位での面積
+  const prof = rowsPx.map(p => p ? [+((axis - p[0]) * k).toFixed(2), +((p[1] - axis) * k).toFixed(2)] : null)
+  return spr.shape = {
+    h: +H.toFixed(2), cg: +cg.toFixed(2), base: +Math.max(6, (fr - fl) / 2 * k).toFixed(2),
+    mass: +Math.max(0.82, Math.min(1.22, Math.pow(areaU / 2600, 0.3))).toFixed(3),
+    prof, // 下から ROWS 段: [左の端, 右の端]（axis から）
+    draw: { k, x0, y0, x1, y1, axis },  // 見た目用（物理では使わない）
+  }
+}

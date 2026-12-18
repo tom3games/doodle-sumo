@@ -3,8 +3,8 @@
 // CPU も同じ物理: 難しさごとに「押す速さ」と「体勢の崩れを見て緩める」判断が違う
 export const CPU = {
   easy:   { fast: 5.9, slow: 5.9, hi: 9, lo: 9, jit: 0.4, miss: 0.12, wake: 0.9 },
-  normal: { fast: 6.5, slow: 4.4, hi: 0.85, lo: 0.4, jit: 0.3, miss: 0.06, wake: 0.6 },
-  hard:   { fast: 6.7, slow: 4.6, hi: 0.55, lo: 0.25, jit: 0.2, miss: 0.02, wake: 0.3 },
+  normal: { fast: 6.1, slow: 4.2, hi: 0.85, lo: 0.4, jit: 0.3, miss: 0.06, wake: 0.6 },
+  hard:   { fast: 6.5, slow: 4.5, hi: 0.55, lo: 0.25, jit: 0.2, miss: 0.02, wake: 0.3 },
 }
 export function makeBot(kind, rate) {
   const b = { kind, rate, next: 0 }

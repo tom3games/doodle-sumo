@@ -13,68 +13,72 @@
 <meta property="og:image" content="https://tom3games.com/play/doodle-sumo/og.png">
 <meta property="og:url" content="https://tom3games.com/play/doodle-sumo/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1A237E">
-<link rel="stylesheet" href="style.css?v=4">
+<meta name="theme-color" content="#2a1d17">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-<div id="loading"><svg viewBox="0 0 80 60" aria-hidden="true"><ellipse cx="40" cy="44" rx="34" ry="12" fill="#b98c56"/><ellipse cx="40" cy="38" rx="34" ry="12" fill="#cc9f66"/><ellipse cx="40" cy="38" rx="28" ry="9.5" fill="none" stroke="#dcb85f" stroke-width="3"/><g class="ld"><rect x="30" y="8" width="20" height="26" rx="3" fill="#f6efde" stroke="#1c1c22" stroke-width="2"/><circle cx="37" cy="17" r="1.6" fill="#1c1c22"/><circle cx="44" cy="17" r="1.6" fill="#1c1c22"/><path d="M36 24h8" stroke="#1c1c22" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg><p data-i="loading">土俵をならし中</p><div id="loadBar"><i></i></div></div>
+<div id="loading"><svg viewBox="0 0 80 60" aria-hidden="true"><path d="M6 40h68l-4 12H10z" fill="#8f6538"/><path d="M6 40h68" stroke="#d8b25c" stroke-width="3"/><g class="ld"><path d="M28 38V12l12-5 12 5v26" fill="#f8f3e7" stroke="#25201b" stroke-width="2" stroke-linejoin="round"/><path d="M40 7v31" stroke="#c9bda4" stroke-width="1" stroke-dasharray="2 2"/><circle cx="36" cy="19" r="1.6" fill="#25201b"/><circle cx="44" cy="19" r="1.6" fill="#25201b"/><path d="M36 26q4 3 8 0" stroke="#25201b" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg><p data-i="loading">土俵をならし中</p><div id="loadBar"><i></i></div></div>
 <main id="app">
 
 <section id="title" class="view">
   <canvas id="titleArena"></canvas>
-  <button id="btnLang" class="lang" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none"/></svg><span id="langName">JA</span><i>▾</i></button>
+  <button id="btnLang" class="lang" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none"/></svg><span id="langName">JA</span><svg viewBox="0 0 10 10" class="caret" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none"/></svg></button>
   <div id="langMenu" role="menu" hidden><button role="menuitemradio" data-l="ja">日本語</button><button role="menuitemradio" data-l="en">English</button><button role="menuitemradio" data-l="ko">한국어</button></div>
   <button id="btnSnd" class="icon-btn snd" data-ia="sound" aria-label="音"><svg viewBox="0 0 24 24" class="ic"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path id="sndWave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/><path id="sndX" d="M16 9l5 6M21 9l-5 6" fill="none" hidden/></svg></button>
   <div class="t-head">
-    <p class="kicker" data-i="kicker">おえかき</p>
-    <h1 class="logo" data-i="logo">トントン<br>相撲</h1>
-    <p class="en">DOODLE SUMO</p>
+    <div class="banner">
+      <p class="kicker" data-i="kicker">おえかき</p>
+      <h1 class="logo" data-i="logo">トントン<br>相撲</h1>
+      <p class="en">DOODLE SUMO</p>
+    </div>
   </div>
   <div class="t-foot" data-ad-anchor>
-    <button id="btnStart" class="btn primary big" data-i="start">はじめる</button>
-    <button id="btnHow" class="btn ghost round" data-ia="how" aria-label="遊び方">？</button>
+    <button id="btnStart" class="btn primary big"><svg viewBox="0 0 32 32" class="gunbai" aria-hidden="true"><g transform="rotate(-28 16 16)"><path d="M16 1.5c6.2 0 10 3.4 10 8.2 0 3.9-2.6 6.6-6 7.6-1.2.4-2 1.2-2 2.4v9.8h-4v-9.8c0-1.2-.8-2-2-2.4-3.4-1-6-3.7-6-7.6 0-4.8 3.8-8.2 10-8.2z" class="gb"/><path d="M8 10h16"/><path d="M16 30.5l-2.5 1.5M16 30.5l2.5 1.5"/></g></svg><span data-i="start">はじめる</span></button>
+    <button id="btnHow" class="btn round" data-ia="how" aria-label="遊び方"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 9.2a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.9v.6" fill="none"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg></button>
   </div>
 </section>
 
-<section id="draw" class="view paper" hidden>
+<section id="draw" class="view desk" hidden>
   <header class="bar"><button class="icon-btn back" data-go="title" data-ia="back" aria-label="もどる"><svg viewBox="0 0 24 24" class="ic"><path d="M15 5l-7 7 7 7" fill="none"/></svg></button><h2 data-i="drawH">力士をえがく</h2></header>
-  <div id="padBox" class="padbox"><canvas id="pad"></canvas></div>
-  <div class="tools">
-    <button class="tool on" id="tPen" data-ia="pen" aria-label="ペン"><svg viewBox="0 0 24 24" class="ic"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="none"/><path d="M14 6l4 4"/></svg></button>
-    <button class="tool" id="tEra" data-ia="eraser" aria-label="消しゴム"><svg viewBox="0 0 24 24" class="ic"><path d="M4 15l8-9 7 6-6 8H8z" fill="none"/><path d="M9 11l6 6"/></svg></button>
-    <span class="sep"></span>
-    <button class="wbtn" data-w="0" data-ia="thin" aria-label="細い"><i style="--d:5px"></i></button>
-    <button class="wbtn on" data-w="1" data-ia="mid" aria-label="ふつう"><i style="--d:11px"></i></button>
-    <button class="wbtn" data-w="2" data-ia="thick" aria-label="太い"><i style="--d:19px"></i></button>
-    <span class="sep"></span>
-    <button class="tool" id="tUndo" data-ia="undo" aria-label="ひとつ戻す"><svg viewBox="0 0 24 24" class="ic"><path d="M9 7L4 12l5 5" fill="none"/><path d="M4 12h10a6 6 0 0 1 0 8" fill="none"/></svg></button>
-    <button class="tool" id="tRedo" data-ia="redo" aria-label="やり直す"><svg viewBox="0 0 24 24" class="ic"><path d="M15 7l5 5-5 5" fill="none"/><path d="M20 12H10a6 6 0 0 0 0 8" fill="none"/></svg></button>
-    <button class="tool" id="tClear" data-ia="clear" aria-label="全部消す"><svg viewBox="0 0 24 24" class="ic"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" fill="none"/></svg></button>
+  <div id="padBox" class="padbox"><div class="sheet"><canvas id="pad"></canvas><i class="fold" aria-hidden="true"></i></div></div>
+  <div class="tray">
+    <div class="tools">
+      <button class="tool on" id="tPen" data-ia="pen" aria-label="ペン"><svg viewBox="0 0 24 24" class="ic"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="none"/><path d="M14 6l4 4"/></svg></button>
+      <button class="tool" id="tEra" data-ia="eraser" aria-label="消しゴム"><svg viewBox="0 0 24 24" class="ic"><path d="M4 15l8-9 7 6-6 8H8z" fill="none"/><path d="M9 11l6 6"/></svg></button>
+      <span class="sep"></span>
+      <button class="wbtn" data-w="0" data-ia="thin" aria-label="細い"><i style="--d:5px"></i></button>
+      <button class="wbtn on" data-w="1" data-ia="mid" aria-label="ふつう"><i style="--d:11px"></i></button>
+      <button class="wbtn" data-w="2" data-ia="thick" aria-label="太い"><i style="--d:19px"></i></button>
+      <span class="sep"></span>
+      <button class="tool" id="tUndo" data-ia="undo" aria-label="ひとつ戻す"><svg viewBox="0 0 24 24" class="ic"><path d="M9 7L4 12l5 5" fill="none"/><path d="M4 12h10a6 6 0 0 1 0 8" fill="none"/></svg></button>
+      <button class="tool" id="tRedo" data-ia="redo" aria-label="やり直す"><svg viewBox="0 0 24 24" class="ic"><path d="M15 7l5 5-5 5" fill="none"/><path d="M20 12H10a6 6 0 0 0 0 8" fill="none"/></svg></button>
+      <button class="tool" id="tClear" data-ia="clear" aria-label="全部消す"><svg viewBox="0 0 24 24" class="ic"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" fill="none"/></svg></button>
+    </div>
+    <div class="colors" id="colors"></div>
   </div>
-  <div class="colors" id="colors"></div>
   <p id="padMsg" class="msg" hidden></p>
-  <div class="foot"><button id="btnDone" class="btn primary big" data-i="done">かんせい</button></div>
+  <div class="foot"><button id="btnDone" class="btn primary big"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="6.5" cy="17.5" r="3" fill="none"/><circle cx="17.5" cy="17.5" r="3" fill="none"/><path d="M8.6 15.4L19 3M15.4 15.4L5 3" fill="none"/></svg><span data-i="done">かんせい</span></button></div>
 </section>
 
-<section id="confirm" class="view paper" hidden>
+<section id="confirm" class="view desk" hidden>
   <header class="bar"><button class="icon-btn back" data-go="draw" data-ia="back" aria-label="もどる"><svg viewBox="0 0 24 24" class="ic"><path d="M15 5l-7 7 7 7" fill="none"/></svg></button><h2 data-i="confirmH">この力士でいく？</h2></header>
   <div class="prevbox"><canvas id="prevCv"></canvas></div>
   <label class="namebox"><span data-i="nameLabel">しこ名</span><input id="nameIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" value="ななし"></label>
-  <div class="foot two"><button id="btnRedraw" class="btn ghost" data-i="redraw">描き直す</button><button id="btnGo" class="btn primary big" data-i="go">この力士で進む</button></div>
+  <div class="foot two"><button id="btnRedraw" class="btn sub"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="none"/><path d="M14 6l4 4"/></svg><span data-i="redraw">描き直す</span></button><button id="btnGo" class="btn primary big"><svg viewBox="0 0 32 32" class="gunbai" aria-hidden="true"><g transform="rotate(-28 16 16)"><path d="M16 1.5c6.2 0 10 3.4 10 8.2 0 3.9-2.6 6.6-6 7.6-1.2.4-2 1.2-2 2.4v9.8h-4v-9.8c0-1.2-.8-2-2-2.4-3.4-1-6-3.7-6-7.6 0-4.8 3.8-8.2 10-8.2z" class="gb"/><path d="M8 10h16"/><path d="M16 30.5l-2.5 1.5M16 30.5l2.5 1.5"/></g></svg><span data-i="go">この力士で進む</span></button></div>
 </section>
 
-<section id="mode" class="view paper" hidden>
+<section id="mode" class="view desk" hidden>
   <header class="bar"><button class="icon-btn back" data-go="confirm" data-ia="back" aria-label="もどる"><svg viewBox="0 0 24 24" class="ic"><path d="M15 5l-7 7 7 7" fill="none"/></svg></button><h2 data-i="modeH">対戦相手</h2></header>
   <div class="modes">
-    <div class="card">
+    <div class="banzuke">
       <h3 data-i="vsCpu">CPUと対戦</h3>
       <div class="diffs">
-        <button class="btn diff" data-d="easy" data-i="easy">やさしい</button>
-        <button class="btn diff" data-d="normal" data-i="normal">ふつう</button>
-        <button class="btn diff" data-d="hard" data-i="hard">つよい</button>
+        <button class="diff" data-d="easy"><span class="hole"></span><b data-i="easy">やさしい</b><span class="stars" aria-hidden="true"><i class="on"></i><i></i><i></i></span></button>
+        <button class="diff" data-d="normal"><span class="hole"></span><b data-i="normal">ふつう</b><span class="stars" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span></button>
+        <button class="diff" data-d="hard"><span class="hole"></span><b data-i="hard">つよい</b><span class="stars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span></button>
       </div>
     </div>
-    <button id="btnFriend" class="card off" type="button"><h3 data-i="friend">友達と対戦</h3><p class="soon" data-i="soon">近日公開</p></button>
+    <button id="btnFriend" class="card off" type="button"><svg viewBox="0 0 40 24" class="pair" aria-hidden="true"><path d="M5 22V9l6-4 6 4v13M23 22V9l6-4 6 4v13" fill="none"/></svg><h3 data-i="friend">友達と対戦</h3><p class="soon" data-i="soon">近日公開</p></button>
   </div>
 </section>
 
@@ -85,10 +89,11 @@
   <div class="tapzone"><button id="btnTap" class="tap" disabled><span data-i="tap">トン</span></button><i id="finger" class="finger" hidden></i></div>
   <div id="result" class="result" hidden>
     <div class="rcard">
-      <div id="stamp" class="stamp">勝ち</div>
-      <p id="rtime" class="rtime"></p>
-      <div class="rbtns" data-ad-anchor><button id="btnAgain" class="btn primary big" data-i="again">もう一番</button><button id="btnPost" class="btn x" type="button" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.3 7zm-1.3 19.4h2L6.5 3.3H4.3z"/></svg></button></div>
-      <button id="btnTitle" class="btn ghost" data-i="toTitle">タイトルへ</button>
+      <div class="rsheet">
+        <div id="stamp" class="stamp">勝ち</div>
+        <p id="rtime" class="rtime"></p>
+      </div>
+      <div class="rbtns" data-ad-anchor><span class="hwrap"><button id="btnTitle" class="btn sub sq" type="button" data-ia="toTitle" aria-label="タイトルへ"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-5h4v5" fill="none"/></svg></button></span><button id="btnAgain" class="btn primary big" data-i="again">もう一番</button><button id="btnPost" class="btn sub sq x" type="button" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.3 7zm-1.3 19.4h2L6.5 3.3H4.3z"/></svg></button></div>
     </div>
   </div>
 </section>
@@ -97,9 +102,9 @@
 <div id="how" class="how" hidden>
   <div class="hcard">
     <ol>
-      <li><b>1</b><span data-i="how1">絵を描く。それが力士になる</span></li>
-      <li><b>2</b><span data-i="how2">ボタンをトントン</span></li>
-      <li><b>3</b><span data-i="how3">相手を土俵の外へ押し出せば勝ち</span></li>
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 6h20v28H10z" class="pp"/><path d="M15 26c2-6 5-10 8-12M21 12l5 2-1 3" class="ink"/><path d="M28 4l4 4-12 14-5 1 1-5z" class="ink"/></svg><span data-i="how1">絵を描く。それが力士になる</span></li>
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 30h32v6H4z" class="kr"/><path d="M17 27V12a2.5 2.5 0 0 1 5 0v9l6 1.5c2 .5 3 2 2.6 4L29 33" class="ink"/><path d="M12 9a8 8 0 0 1 15 0" class="ink thin"/></svg><span data-i="how2">ボタンをトントン</span></li>
+      <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 30h26" class="ink"/><path d="M10 28V16l4-3 4 3v12" class="pp"/><path d="M27 33V21l4-3 4 3v12" class="pp" transform="rotate(28 31 30)"/><path d="M20 18h5M23 15l3 3-3 3" class="ink thin"/></svg><span data-i="how3">相手を土俵の外へ押し出せば勝ち</span></li>
     </ol>
     <button id="btnHowClose" class="btn primary" data-i="howOk">わかった</button>
   </div>
@@ -129,6 +134,6 @@
 </script>
 <script src="sfx.js?v=2"></script>
 <script src="support.js?v=1" data-ja="肉まん" data-en="a pork bun" data-ko="찐빵"></script>
-<script type="module" src="game.js?v=4"></script>
+<script type="module" src="game.js?v=5"></script>
 </body>
 </html>
