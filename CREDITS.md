@@ -1,0 +1,12 @@
+- snd/tap1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/tap2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/tap3.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/bump1.mp3: Thwack Sounds / AntumDeluge / CC0
+- snd/bump2.mp3: Thwack Sounds / AntumDeluge / CC0
+- snd/fall1.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/fall2.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/paper1.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/paper2.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/paper3.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/win.mp3: 85 Short music jingles / Kenney / CC0
+- snd/lose.mp3: 85 Short music jingles / Kenney / CC0

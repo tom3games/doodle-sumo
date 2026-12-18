@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script id="ghMove">if(location.hostname==='tom3games.github.io'){location.replace('https://tom3games.com/play/doodle-sumo/'+location.search+location.hash)}</script>
+<link rel="canonical" href="https://tom3games.com/play/doodle-sumo/">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>おえかきトントン相撲｜自分で描いた絵が紙の力士になる</title>
+<meta name="description" content="自分で描いた絵が紙の力士になる。ボタンをトントンして、土俵の外へ押し出せ。速く押すほど効くけど、速すぎると自分が転ぶ。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="おえかきトントン相撲">
+<meta property="og:description" content="自分で描いた絵が紙の力士になる。トントン押して土俵の外へ。速すぎると自分が転ぶ。">
+<meta property="og:image" content="https://tom3games.com/play/doodle-sumo/og.png">
+<meta property="og:url" content="https://tom3games.com/play/doodle-sumo/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1A237E">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<div id="loading"><svg viewBox="0 0 80 60" aria-hidden="true"><ellipse cx="40" cy="44" rx="34" ry="12" fill="#b98c56"/><ellipse cx="40" cy="38" rx="34" ry="12" fill="#cc9f66"/><ellipse cx="40" cy="38" rx="28" ry="9.5" fill="none" stroke="#dcb85f" stroke-width="3"/><g class="ld"><rect x="30" y="8" width="20" height="26" rx="3" fill="#f6efde" stroke="#1c1c22" stroke-width="2"/><circle cx="37" cy="17" r="1.6" fill="#1c1c22"/><circle cx="44" cy="17" r="1.6" fill="#1c1c22"/><path d="M36 24h8" stroke="#1c1c22" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg><p data-i="loading">土俵をならし中</p><div id="loadBar"><i></i></div></div>
+<main id="app">
+
+<section id="title" class="view">
+  <canvas id="titleArena"></canvas>
+  <button id="btnLang" class="lang" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none"/></svg><span id="langName">JA</span><i>▾</i></button>
+  <div id="langMenu" role="menu" hidden><button role="menuitemradio" data-l="ja">日本語</button><button role="menuitemradio" data-l="en">English</button><button role="menuitemradio" data-l="ko">한국어</button></div>
+  <button id="btnSnd" class="icon-btn snd" data-ia="sound" aria-label="音"><svg viewBox="0 0 24 24" class="ic"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path id="sndWave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/><path id="sndX" d="M16 9l5 6M21 9l-5 6" fill="none" hidden/></svg></button>
+  <div class="t-head">
+    <p class="kicker" data-i="kicker">おえかき</p>
+    <h1 class="logo" data-i="logo">トントン<br>相撲</h1>
+    <p class="en">DOODLE SUMO</p>
+  </div>
+  <div class="t-foot" data-ad-anchor>
+    <button id="btnStart" class="btn primary big" data-i="start">はじめる</button>
+    <button id="btnHow" class="btn ghost round" data-ia="how" aria-label="遊び方">？</button>
+  </div>
+</section>
+
+<section id="draw" class="view paper" hidden>
+  <header class="bar"><button class="icon-btn back" data-go="title" data-ia="back" aria-label="もどる"><svg viewBox="0 0 24 24" class="ic"><path d="M15 5l-7 7 7 7" fill="none"/></svg></button><h2 data-i="drawH">力士をえがく</h2></header>
+  <div id="padBox" class="padbox"><canvas id="pad"></canvas></div>
+  <div class="tools">
+    <button class="tool on" id="tPen" data-ia="pen" aria-label="ペン"><svg viewBox="0 0 24 24" class="ic"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="none"/><path d="M14 6l4 4"/></svg></button>
+    <button class="tool" id="tEra" data-ia="eraser" aria-label="消しゴム"><svg viewBox="0 0 24 24" class="ic"><path d="M4 15l8-9 7 6-6 8H8z" fill="none"/><path d="M9 11l6 6"/></svg></button>
+    <span class="sep"></span>
+    <button class="wbtn" data-w="0" data-ia="thin" aria-label="細い"><i style="--d:5px"></i></button>
+    <button class="wbtn on" data-w="1" data-ia="mid" aria-label="ふつう"><i style="--d:11px"></i></button>
+    <button class="wbtn" data-w="2" data-ia="thick" aria-label="太い"><i style="--d:19px"></i></button>
+    <span class="sep"></span>
+    <button class="tool" id="tUndo" data-ia="undo" aria-label="ひとつ戻す"><svg viewBox="0 0 24 24" class="ic"><path d="M9 7L4 12l5 5" fill="none"/><path d="M4 12h10a6 6 0 0 1 0 8" fill="none"/></svg></button>
+    <button class="tool" id="tRedo" data-ia="redo" aria-label="やり直す"><svg viewBox="0 0 24 24" class="ic"><path d="M15 7l5 5-5 5" fill="none"/><path d="M20 12H10a6 6 0 0 0 0 8" fill="none"/></svg></button>
+    <button class="tool" id="tClear" data-ia="clear" aria-label="全部消す"><svg viewBox="0 0 24 24" class="ic"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" fill="none"/></svg></button>
+  </div>
+  <div class="colors" id="colors"></div>
+  <p id="padMsg" class="msg" hidden></p>
+  <div class="foot"><button id="btnDone" class="btn primary big" data-i="done">かんせい</button></div>
+</section>
+
+<section id="confirm" class="view paper" hidden>
+  <header class="bar"><button class="icon-btn back" data-go="draw" data-ia="back" aria-label="もどる"><svg viewBox="0 0 24 24" class="ic"><path d="M15 5l-7 7 7 7" fill="none"/></svg></button><h2 data-i="confirmH">この力士でいく？</h2></header>
+  <div class="prevbox"><canvas id="prevCv"></canvas></div>
+  <label class="namebox"><span data-i="nameLabel">しこ名</span><input id="nameIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" value="ななし"></label>
+  <div class="foot two"><button id="btnRedraw" class="btn ghost" data-i="redraw">描き直す</button><button id="btnGo" class="btn primary big" data-i="go">この力士で進む</button></div>
+</section>
+
+<section id="mode" class="view paper" hidden>
+  <header class="bar"><button class="icon-btn back" data-go="confirm" data-ia="back" aria-label="もどる"><svg viewBox="0 0 24 24" class="ic"><path d="M15 5l-7 7 7 7" fill="none"/></svg></button><h2 data-i="modeH">対戦相手</h2></header>
+  <div class="modes">
+    <div class="card">
+      <h3 data-i="vsCpu">CPUと対戦</h3>
+      <div class="diffs">
+        <button class="btn diff" data-d="easy" data-i="easy">やさしい</button>
+        <button class="btn diff" data-d="normal" data-i="normal">ふつう</button>
+        <button class="btn diff" data-d="hard" data-i="hard">つよい</button>
+      </div>
+    </div>
+    <button id="btnFriend" class="card off" type="button"><h3 data-i="friend">友達と対戦</h3><p class="soon" data-i="soon">近日公開</p></button>
+  </div>
+</section>
+
+<section id="battle" class="view" hidden>
+  <canvas id="arena"></canvas>
+  <button id="btnQuit" class="icon-btn quit" data-ia="quit" aria-label="やめる"><svg viewBox="0 0 24 24" class="ic"><path d="M6 6l12 12M18 6L6 18" fill="none"/></svg></button>
+  <div id="cd" class="cd" hidden></div>
+  <div class="tapzone"><button id="btnTap" class="tap" disabled><span data-i="tap">トン</span></button><i id="finger" class="finger" hidden></i></div>
+  <div id="result" class="result" hidden>
+    <div class="rcard">
+      <div id="stamp" class="stamp">勝ち</div>
+      <p id="rtime" class="rtime"></p>
+      <div class="rbtns" data-ad-anchor><button id="btnAgain" class="btn primary big" data-i="again">もう一番</button><button id="btnPost" class="btn x" type="button" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.3 7zm-1.3 19.4h2L6.5 3.3H4.3z"/></svg></button></div>
+      <button id="btnTitle" class="btn ghost" data-i="toTitle">タイトルへ</button>
+    </div>
+  </div>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+<div id="how" class="how" hidden>
+  <div class="hcard">
+    <ol>
+      <li><b>1</b><span data-i="how1">絵を描く。それが力士になる</span></li>
+      <li><b>2</b><span data-i="how2">ボタンをトントン</span></li>
+      <li><b>3</b><span data-i="how3">相手を土俵の外へ押し出せば勝ち</span></li>
+    </ol>
+    <button id="btnHowClose" class="btn primary" data-i="howOk">わかった</button>
+  </div>
+</div>
+</main>
+
+<script>
+(function(){
+  var opt={passive:false};
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},opt)});
+  document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},opt);
+  document.addEventListener('dblclick',function(e){e.preventDefault()},opt);
+  window.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},opt);
+  window.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0',';'].indexOf(e.key)>=0)e.preventDefault()});
+})();
+(function(){
+  var errs=[];
+  window.addEventListener('error',function(e){errs.push((e.message||'error')+' @'+(e.filename||'')+':'+(e.lineno||''))});
+  window.addEventListener('unhandledrejection',function(e){errs.push('reject: '+(e.reason&&e.reason.message||e.reason))});
+  setTimeout(function(){
+    if(window.__dsumoReady) return;
+    var d=document.createElement('div');d.id='boot-err';
+    d.textContent='起動できませんでした / failed to start\n'+(errs.join('\n')||'(no error captured)')+'\n'+navigator.userAgent;
+    document.body.appendChild(d);
+  },5000);
+})();
+</script>
+<script src="sfx.js?v=2"></script>
+<script src="support.js?v=1" data-ja="肉まん" data-en="a pork bun" data-ko="찐빵"></script>
+<script type="module" src="game.js?v=2"></script>
+</body>
+</html>
