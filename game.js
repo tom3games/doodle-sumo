@@ -214,14 +214,14 @@ function startBattle(diff) {
     onCount: t => { const cd = $('cd'); cd.textContent = t; cd.hidden = false; cd.className = 'cd pop' + (t.length > 1 ? ' go' : ''); cd.style.animation = 'none'; void cd.offsetWidth; cd.style.animation = '' },
     onEnd: S => showResult(S),
   })
-  battleM = m; battle = m; $('result').hidden = true; $('cd').hidden = true; $('finger').hidden = true; $('btnTap').disabled = true
+  battleM = m; battle = m; $('result').hidden = true; $('cd').hidden = true; $('finger').hidden = true; $('btnTap').disabled = true; $('btnTap').style.visibility = ''
 }
 let battleArena = null, lastRes = null
 function showResult(S) {
   const win = S.winner === 0
   $('stamp').textContent = win ? t('win') : t('lose'); $('stamp').className = 'stamp' + (win ? '' : ' lose')
   lastRes = { win, sec: Math.max(1, Math.round(S.endTick / 60)) }; $('rtime').textContent = t('bout', lastRes.sec)
-  $('result').hidden = false; sfx(win ? 'win' : 'lose', { vol: 0.8 })
+  $('result').hidden = false; $('btnTap').style.visibility = 'hidden'; sfx(win ? 'win' : 'lose', { vol: 0.8 })
 }
 $('btnPost').onclick = () => {
   if (!lastRes) return
