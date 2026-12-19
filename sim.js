@@ -1,6 +1,9 @@
 // TapTapSumo の物理。DOM に触らない純粋な計算（ブラウザ・Node・Cloudflare Workers で同じ結果）
 // 固定 60Hz。入力は「この tick に押した人」の配列だけ。乱数は state に持つ（同じ種・同じ入力なら同じ試合）
 export const DT = 1 / 60
+// 紙の V の字: 左右の半分が奥へ傾く角度（FOLD）と、2体が相手のほうへ体をひねる角度（YAW）。見た目（arena.js）と当たり判定で共通
+export const FOLD = 0.45, YAW = 0.6
+const FRONT = Math.cos(FOLD + YAW) / Math.cos(FOLD), BACK = Math.cos(FOLD - YAW) / Math.cos(FOLD)
 export const P = {
   R: 130,            // 土俵の半径（12-19 本人「ステージ狭い」で 100→130）
   r: 22,             // 力士の足元の半径
@@ -85,7 +88,10 @@ export function makeWrestler(i, sx = i === 0 ? -P.startX : P.startX) {
 }
 // shapes: [左の力士の形, 右の力士の形]（sprite.js の shapeOf。物理に使う h・cg・base・mass・prof だけ見る）
 export function createMatch(seed = 1, shapes) {
-  const sh = [0, 1].map(i => { const s = shapes && shapes[i]; return s ? { h: s.h, cg: s.cg, base: s.base, mass: s.mass, prof: s.prof } : DEFAULT_SHAPE })
+  const sh = [0, 1].map(i => { const s = shapes && shapes[i]; const b = s ? { h: s.h, cg: s.cg, base: s.base, mass: s.mass, prof: s.prof } : DEFAULT_SHAPE
+    // 相手のほうへ YAW だけひねるので、相手側の半分は細く、背中側の半分は広く見える。判定の左右の端も同じだけ変える
+    const fr = i === 0 ? [BACK, FRONT] : [FRONT, BACK]
+    return { ...b, prof: b.prof.map(p => p ? [+(p[0] * fr[0]).toFixed(2), +(p[1] * fr[1]).toFixed(2)] : null) } })
   // 腕の長い絵どうしでも、始まりは少し離れて向かい合う
   const ext = sh.map((s, i) => Math.max(...s.prof.map(p => p ? p[i === 0 ? 1 : 0] : 0)))
   const sx = Math.max(P.startX, (ext[0] + ext[1]) / 2 + 7)

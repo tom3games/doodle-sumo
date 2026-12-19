@@ -1,8 +1,8 @@
-import { createMatch, step, P, DT } from './sim.js?v=8'
+import { createMatch, step, P, DT } from './sim.js?v=10'
 import { makeBot, botTap } from './bots.js?v=8'
 import { Pad, COLORS, WIDTHS } from './pad.js?v=8'
-import { Arena, drawPaperDoll } from './arena.js?v=8'
-import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=8'
+import { Arena, drawPaperDoll } from './arena.js?v=10'
+import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=10'
 import * as store from './store.js?v=8'
 import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=8'
 

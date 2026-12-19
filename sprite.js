@@ -89,7 +89,9 @@ export function makeDoodle(id) {
 // 紙の力士を boxW×boxH（物理の単位）に収め、下から N 段ごとに左右の端を測る。axis は足元の真ん中
 // 紙は真ん中の縦の折り目（xc＝絵の幅の真ん中）で山折りにして V の字に立つ。左右の半分は FOLD だけ奥へ傾くので、
 // 正面から見た横幅は cos(FOLD) 倍。当たり判定の左右の端も同じだけ縮める（見た目と判定をそろえる）
-export const FOLD = 0.45, FOLD_C = Math.cos(FOLD)
+import { FOLD } from './sim.js?v=10'
+export { FOLD }
+export const FOLD_C = Math.cos(FOLD)
 export const BOX_W = 66, BOX_H = 90, ROWS = 24
 export function shapeOf(spr) {
   if (spr.shape) return spr.shape

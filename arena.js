@@ -1,7 +1,7 @@
 // 土俵と力士の描画（Canvas 2D・固定カメラ）。物理は sim.js。ここは表示だけ
 // 世界は「紙工作の国技館」: 吊り屋根・水引幕・四色の房・切り絵の観客。力士は左右に二つ折りにした紙（V の字）で立つ
-import { P, rotOf } from './sim.js?v=8'
-import { shapeOf, FOLD } from './sprite.js?v=8'
+import { P, rotOf, YAW } from './sim.js?v=10'
+import { shapeOf, FOLD } from './sprite.js?v=10'
 const THICK = 22
 const C = { clay: '#cc9f66', side: '#94693a', side2: '#7c5730', straw: '#dcb85f', strawD: '#a98534', line: '#f6efde', ink: '#1c1c22', red: '#b8312f' }
 const lerp = (a, b, t) => a + (b - a) * t
@@ -45,15 +45,19 @@ function drawHalf(c, H, side, a, cx, oy, k, ky, shade) {
 }
 // 原点は足元の真ん中。open: 0=閉じて（右の半分が裏に畳まれて）平ら 1=V の字に開いて立つ（1を少し越えてもよい）
 // flat=true の時は open: 0=平らに広げた紙 1=V の字（切り抜いた直後に折って立てる）
-export function drawPaperDoll(c, spr, s, open, ky, flat = false) {
+// yaw: 体のひねり（正=右を向く）。折り目を軸に、左の半分は手前へ・右の半分は奥へ回る
+export function drawPaperDoll(c, spr, s, open, ky, flat = false, yaw = 0) {
   const sh = shapeOf(spr), D = sh.draw, k = D.k * s, H = halvesOf(spr)
   const Hs = (D.y1 + 1 - D.y0) * k, cx = (H.xc - D.axis) * k, oy = -(D.y1 + 1) * k
-  const aL = Math.max(0, open) * FOLD, aR = flat ? aL : Math.PI - Math.max(0, open) * (Math.PI - FOLD)
+  const aL = Math.max(0, open) * FOLD - yaw, aR = (flat ? Math.max(0, open) * FOLD : Math.PI - Math.max(0, open) * (Math.PI - FOLD)) + yaw
   c.imageSmoothingQuality = 'high'
   // 光は左上: 左の半分は明るいまま、右の半分は奥へ向くほど暗い。裏は暗め
-  const shR = Math.cos(aR) >= 0 ? 0.08 + 0.52 * Math.sin(aR) : 0.3, shL = 0.03 * Math.sin(aL)
+  const shR = Math.cos(aR) >= 0 ? Math.max(0, 0.08 + 0.42 * Math.sin(aR)) : 0.3, shL = Math.cos(aL) >= 0 ? Math.max(0, 0.4 * Math.sin(aL) - 0.12) : 0.3
+  // 奥にある半分から描く（右の半分が裏に畳まれている間は右が奥）
+  const crease = () => { if (Math.cos(aR) >= 0 && Math.cos(aL) >= 0 && aL + aR > 0.05) c.drawImage(H.cr, cx - 4 * k, oy, 8 * k, H.h * k) }
   if (Math.cos(aR) < 0) { drawHalf(c, H, 1, aR, cx, oy, k, ky, shR); drawHalf(c, H, -1, aL, cx, oy, k, ky, shL) }
-  else { drawHalf(c, H, -1, aL, cx, oy, k, ky, shL); drawHalf(c, H, 1, aR, cx, oy, k, ky, shR); if (aR > 0.05) c.drawImage(H.cr, cx - 4 * k, oy, 8 * k, H.h * k) }
+  else if (Math.sin(aL) > Math.sin(aR)) { drawHalf(c, H, -1, aL, cx, oy, k, ky, shL); drawHalf(c, H, 1, aR, cx, oy, k, ky, shR); crease() }
+  else { drawHalf(c, H, 1, aR, cx, oy, k, ky, shR); drawHalf(c, H, -1, aL, cx, oy, k, ky, shL); crease() }
   return Hs
 }
 
@@ -195,7 +199,7 @@ export class Arena {
     }
     const p = this.pt(w.x, w.y, Math.max(w.z, -THICK - 4) + lift)
     c.save(); c.translate(p[0], p[1]); c.rotate(rotOf(w) + (w.out ? w.spin : 0))
-    const Hs = drawPaperDoll(c, spr, s, tent, this.ky)
+    const Hs = drawPaperDoll(c, spr, s, tent, this.ky, false, (i === 0 ? 1 : -1) * YAW * Math.max(0, tent))
     c.restore()
     if (alive && (w.wob || 0) > 0.4 && !w.fallen) {
       const kk = Math.min(1, (w.wob - 0.4) / 0.6), tt = performance.now() / 1000
