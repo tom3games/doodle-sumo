@@ -1,38 +1,59 @@
 // 土俵と力士の描画（Canvas 2D・固定カメラ）。物理は sim.js。ここは表示だけ
-// 世界は「紙工作の国技館」: 吊り屋根・水引幕・四色の房・切り絵の観客。力士は半分に折った紙（テント形）で立つ
-import { P, rotOf } from './sim.js?v=2'
-import { shapeOf } from './sprite.js?v=2'
+// 世界は「紙工作の国技館」: 吊り屋根・水引幕・四色の房・切り絵の観客。力士は左右に二つ折りにした紙（V の字）で立つ
+import { P, rotOf } from './sim.js?v=6'
+import { shapeOf, FOLD } from './sprite.js?v=6'
 const THICK = 22
 const C = { clay: '#cc9f66', side: '#94693a', side2: '#7c5730', straw: '#dcb85f', strawD: '#a98534', line: '#f6efde', ink: '#1c1c22', red: '#b8312f' }
 const lerp = (a, b, t) => a + (b - a) * t
 const FUSA = ['#2f5b8a', '#a8322c', '#ece4d0', '#26262b'] // 青・赤・白・黒
-const TENT = 15 // 折った紙の足の開き（奥行き・物理の単位）
 
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647 }
 function grain(ctx, w, h, n, seed, a0 = 0.05) {
   const r = rnd(seed)
   for (let i = 0; i < n; i++) { ctx.fillStyle = `rgba(${r() < 0.5 ? '255,240,210' : '40,24,10'},${a0 + r() * a0})`; ctx.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 1.4) }
 }
-// 紙の裏（テントの内側）。絵の形を紙の色で塗り、墨が左右反対に薄く透ける
-function backOf(spr) {
-  if (spr.back) return spr.back
-  const c = document.createElement('canvas'); c.width = spr.cv.width; c.height = spr.cv.height
-  const x = c.getContext('2d'); x.drawImage(spr.cv, 0, 0); x.globalCompositeOperation = 'source-in'
-  x.fillStyle = '#b5a37e'; x.fillRect(0, 0, c.width, c.height)
-  x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.10; x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(spr.cv, 0, 0)
-  return spr.back = c
+// 二つ折りの紙の力士。紙は左右に二つ折り（真ん中の縦の折り目で山折り）にして、V の字に開いて立つ
+// 折り目で左右の半分に分けた絵・裏（紙の色）・影の濃さ用の型・折り目の筋を一度だけ作る
+function tintC(src, color) {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height
+  const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c
 }
-// 二つ折りの紙の力士を描く。原点は足元の真ん中。open: 0=閉じて平ら 1=開いてテント（1を少し越えてもよい）
-// 奥の足（紙の裏）は、折り目（頭の上）からの距離に比例して上・右へずれて見える
-export function drawPaperDoll(c, spr, s, open, ky) {
-  const D = shapeOf(spr).draw, k = D.k * s, dw = spr.cv.width * k, dh = spr.cv.height * k
-  const Hs = (D.y1 + 1 - D.y0) * k, ox = -D.axis * k, oy = -(D.y1 + 1) * k
+function halvesOf(spr) {
+  if (spr.halves) return spr.halves
+  const w = spr.cv.width, h = spr.cv.height, xc = Math.round(w / 2)
+  const cut = (src, x0, x1) => { const c = document.createElement('canvas'); c.width = Math.max(1, x1 - x0); c.height = h; c.getContext('2d').drawImage(src, -x0, 0); return c }
+  const dark = tintC(spr.cv, '#2e1c0c'), back = tintC(spr.cv, '#c9b68e')
+  // 折り目の筋: 左は光る山・右は影（紙のある所だけ）
+  const cr = document.createElement('canvas'); cr.width = 8; cr.height = h
+  { const x = cr.getContext('2d'); x.drawImage(spr.cv, -(xc - 4), 0); x.globalCompositeOperation = 'source-in'
+    const g = x.createLinearGradient(0, 0, 8, 0); g.addColorStop(0, 'rgba(255,250,235,0)'); g.addColorStop(0.38, 'rgba(255,250,235,0.6)'); g.addColorStop(0.5, 'rgba(70,45,20,0.6)'); g.addColorStop(1, 'rgba(70,45,20,0)')
+    x.fillStyle = g; x.fillRect(0, 0, 8, h) }
+  return spr.halves = { xc, w, h, L: cut(spr.cv, 0, xc), R: cut(spr.cv, xc, w), dL: cut(dark, 0, xc), dR: cut(dark, xc, w), bL: cut(back, 0, xc), bR: cut(back, xc, w), cr }
+}
+// 片方の半分を、折り目（x=cx）を軸に a（0=正面・FOLD=立った時・PI=裏に畳まれた）だけ回して描く
+function drawHalf(c, H, side, a, cx, oy, k, ky, shade) {
+  const ca = Math.cos(a), sa = Math.sin(a), face = ca >= 0
+  const img = side < 0 ? (face ? H.L : H.bL) : (face ? H.R : H.bR), dk = side < 0 ? H.dL : H.dR
+  const pw = (side < 0 ? H.xc : H.w - H.xc) * k, ph = H.h * k
+  c.save(); c.translate(cx, 0)
+  // 右の半分: (u,v)→(u cos a, v − u sin a ky)。左の半分は u<0 なので y の向きを逆に
+  c.transform(ca, -side * sa * ky, 0, 1, 0, 0)
+  const x0 = side < 0 ? -pw : 0
+  c.drawImage(img, x0, oy, pw, ph)
+  if (shade > 0.005) { c.globalAlpha = Math.min(0.6, shade); c.drawImage(dk, x0, oy, pw, ph) }
+  c.restore()
+}
+// 原点は足元の真ん中。open: 0=閉じて（右の半分が裏に畳まれて）平ら 1=V の字に開いて立つ（1を少し越えてもよい）
+// flat=true の時は open: 0=平らに広げた紙 1=V の字（切り抜いた直後に折って立てる）
+export function drawPaperDoll(c, spr, s, open, ky, flat = false) {
+  const sh = shapeOf(spr), D = sh.draw, k = D.k * s, H = halvesOf(spr)
+  const Hs = (D.y1 + 1 - D.y0) * k, cx = (H.xc - D.axis) * k, oy = -(D.y1 + 1) * k
+  const aL = Math.max(0, open) * FOLD, aR = flat ? aL : Math.PI - Math.max(0, open) * (Math.PI - FOLD)
   c.imageSmoothingQuality = 'high'
-  if (open > 0.01) {
-    const a = TENT * 0.32 * s * open / Hs, b = TENT * ky * s * open / Hs
-    c.save(); c.transform(1, 0, a, 1 - b, a * Hs, -b * Hs); c.drawImage(backOf(spr), ox, oy, dw, dh); c.restore()
-  }
-  c.drawImage(spr.cv, ox, oy, dw, dh)
+  // 光は左上: 左の半分は明るいまま、右の半分は奥へ向くほど暗い。裏は暗め
+  const shR = Math.cos(aR) >= 0 ? 0.08 + 0.52 * Math.sin(aR) : 0.3, shL = 0.03 * Math.sin(aL)
+  if (Math.cos(aR) < 0) { drawHalf(c, H, 1, aR, cx, oy, k, ky, shR); drawHalf(c, H, -1, aL, cx, oy, k, ky, shL) }
+  else { drawHalf(c, H, -1, aL, cx, oy, k, ky, shL); drawHalf(c, H, 1, aR, cx, oy, k, ky, shR); if (aR > 0.05) c.drawImage(H.cr, cx - 4 * k, oy, 8 * k, H.h * k) }
   return Hs
 }
 
@@ -166,11 +187,11 @@ export class Arena {
     const f = this.f(w.y), s = this.s * f
     const lift = (this.drop[i] || 0) + (this.hop[i] || 0) * 1.6
     const alive = !w.out, open = this.open[i] ?? 1
-    const tent = (alive && !w.fallen ? 1 : w.fallen ? 0.35 : 0.6) * open
+    const tent = (alive && !w.fallen ? 1 : w.fallen ? 0.5 : 0.6) * open
     const fp = this.pt(w.x, w.y, 0), z = w.z + lift
     if ((alive || Math.hypot(w.x, w.y) < P.R + 4) && z > -2) {
       const k = 1 / (1 + Math.max(0, z) * 0.03), bw = Math.max(sh.base, 10) * s * 1.3 * k
-      c.fillStyle = `rgba(50,30,10,${0.36 * k})`; c.beginPath(); c.ellipse(fp[0] + 2 * s, fp[1] - TENT * 0.45 * this.ky * s * tent, bw, (3 + TENT * 0.55 * Math.max(0, tent)) * this.ky * s, 0, 0, 7); c.fill()
+      const dep = sh.base * Math.sin(FOLD) * Math.max(0, tent); c.fillStyle = `rgba(50,30,10,${0.36 * k})`; c.beginPath(); c.ellipse(fp[0] + 2 * s, fp[1] - dep * 0.5 * this.ky * s, bw, (3 + dep * 0.6) * this.ky * s, 0, 0, 7); c.fill()
     }
     const p = this.pt(w.x, w.y, Math.max(w.z, -THICK - 4) + lift)
     c.save(); c.translate(p[0], p[1]); c.rotate(rotOf(w) + (w.out ? w.spin : 0))

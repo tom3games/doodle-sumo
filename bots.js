@@ -16,7 +16,7 @@ export function botTap(b, S, i, R) {
   const w = S.w[i], t = S.tick / 60
   if (b.kind === 'idle') return false
   const go = (rate, jit) => { if (t >= b.next) { b.next = t + (1 / rate) * (1 - jit + 2 * jit * R()); return true } return false }
-  if (w.fallen === 1) return go(8, 0.3)            // 倒れている間は起き上がるために押す
+  if (w.fallen) return false                       // 倒れたら起き上がれないので押さない
   if (b.kind === 'mash') return go(b.rate, 0.15)
   if (b.kind === 'human') { // 人間: 平均 5.5回/秒 前後でばらつく。たまに一瞬止まり、たまに焦って速く押す
     if (b.burstAt === undefined) b.burstAt = 3 + 4 * R()
@@ -26,7 +26,7 @@ export function botTap(b, S, i, R) {
     return false
   }
   if (b.kind === 'smart') { // 体勢を見て、崩れそうなら緩め、戻ったらまた速く押す
-    const k = w.wob < 0.3 ? 11 : w.wob < 0.65 ? 8 : 6
+    const k = w.wob < 0.2 ? 10.5 : w.wob < 0.5 ? 8.5 : 6
     return go(k, 0.2)
   }
   // cpu

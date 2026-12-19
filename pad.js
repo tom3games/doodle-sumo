@@ -87,7 +87,9 @@ export class Pad {
     const m = this.measure()
     if (m.ink < 500 || Math.max(m.bw, m.bh) < 40) return { ok: false, why: 'tiny', m }
     const pad = Math.round(Math.max(m.bw, m.bh) * 0.04) + 4
-    const sx = Math.max(0, m.x0 - pad), sy = Math.max(0, m.y0 - pad), sw = Math.min(SIZE, m.x1 + pad + 1) - sx, sh = Math.min(SIZE, m.y1 + pad + 1) - sy
+    // 横は紙の折り目（真ん中）を中心に左右同じ幅で切る。切った絵の真ん中＝折り目
+    const hx = Math.min(SIZE / 2, Math.max(SIZE / 2 - (m.x0 - pad), m.x1 + pad + 1 - SIZE / 2))
+    const sx = Math.round(SIZE / 2 - hx), sy = Math.max(0, m.y0 - pad), sw = Math.round(SIZE / 2 + hx) - sx, sh = Math.min(SIZE, m.y1 + pad + 1) - sy
     let side = Math.min(maxSide, Math.max(sw, sh))
     for (let tries = 0; tries < 5; tries++) {
       const k = side / Math.max(sw, sh), o = document.createElement('canvas'); o.width = Math.max(1, Math.round(sw * k)); o.height = Math.max(1, Math.round(sh * k))

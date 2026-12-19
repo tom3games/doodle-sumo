@@ -4,7 +4,7 @@ import { chromium, webkit } from 'playwright'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { many, determinism } from './simtest.mjs'
-import { createMatch, step, P } from './sim.js'
+import { createMatch, step, P, rotOf, tipOf } from './sim.js'
 import { makeBot, botTap } from './bots.js'
 const ROOT = import.meta.dirname, PORT = 5775
 mkdirSync(ROOT + '/shots', { recursive: true })
@@ -52,7 +52,24 @@ await t('物理: 崩れの手がかり（wob）は速く押すと増え、緩め
 await t('釣り合い: 9回/秒は6回/秒より強く、14回/秒は9回/秒に負ける（自滅）', async () => { const a = many('mash', 6, 'mash', 9, 300), b = many('mash', 9, 'mash', 14, 300); expect(a.b > 0.5 && b.a > 0.6, JSON.stringify([a.b, b.a])); return { m9beats6: a.b, m9beats14: b.a } })
 await t('釣り合い: 体勢を見て緩める押し方が、一定の連打（9回/秒）や人の速さより強い', async () => { const a = many('smart', 0, 'mash', 9, 300), b = many('smart', 0, 'human', 0, 300); expect(a.a > 0.5 && b.a > 0.6, JSON.stringify([a.a, b.a])); return { smartVs9: a.a, smartVsHuman: b.a } })
 await t('釣り合い: 人の速さ bot は やさしい CPU に 6〜8.5割・ふつうに 4.5〜7割・つよいに 2.5〜4.5割', async () => { const r = ['easy', 'normal', 'hard'].map(d => many('human', 0, 'cpu-' + d, 0, 400).a); expect(r[0] > 0.6 && r[0] < 0.85 && r[1] > 0.45 && r[1] < 0.7 && r[2] > 0.25 && r[2] < 0.45, r.join()); return r })
-await t('釣り合い: 試合は30〜60秒（人の速さ bot の中央値）・転倒は1試合 1.5〜3.5回', async () => { const rows = ['easy', 'normal', 'hard'].map(d => many('human', 0, 'cpu-' + d, 0, 300)); for (const m of rows) expect(m.med >= 30 && m.med <= 60 && m.falls >= 1.5 && m.falls <= 3.5, m.name + ' med ' + m.med + ' falls ' + m.falls); return rows.map(m => [m.name, m.med.toFixed(0), m.falls.toFixed(1)]) })
+await t('釣り合い: 試合は30〜60秒（人の速さ bot の中央値）・一瞬で終わらない（短い1割でも15秒以上）・倒れで決まる試合は1.5〜5割', async () => { const rows = ['easy', 'normal', 'hard'].map(d => many('human', 0, 'cpu-' + d, 0, 300)); for (const m of rows) expect(m.med >= 30 && m.med <= 60 && m.p10 >= 15 && m.down >= 0.15 && m.down <= 0.5, m.name + ' med ' + m.med + ' p10 ' + m.p10 + ' down ' + m.down); return rows.map(m => [m.name, m.med.toFixed(0), m.p10.toFixed(0), m.down.toFixed(2)]) })
+await t('土俵: 半径130（12-19 に100から広げた）・始めの位置から縁まで80以上', async () => { const S = createMatch(1); const d = S.R - Math.abs(S.w[0].x); expect(S.R >= 130 && d >= 80, S.R + ' ' + d); return { R: S.R, toEdge: d } })
+await t('物理: 倒れたら起き上がらない（両者が押し続けても）・紙が土俵に着いた所（見た目75度以上）で負け', async () => {
+  const S = createMatch(7); S.w[0].leanV = -30; let up = 0, rotAtDown = 0, prev = 0
+  for (let i = 0; i < 600 && S.phase === 'run'; i++) { step(S, [i % 6 === 0, i % 7 === 0]); const w = S.w[0]; if (w.fallen === 0 && i > 30) up++; if (S.phase === 'over') rotAtDown = Math.abs(rotOf(w)) }
+  const tEnd = S.endTick / 60
+  for (let i = 0; i < 120; i++) step(S, [true, true])
+  expect(S.how === 'down' && S.winner === 1 && up === 0, JSON.stringify({ how: S.how, win: S.winner, up })); expect(rotAtDown >= 1.3, 'rot ' + rotAtDown); expect(S.w[0].fallen && Math.abs(rotOf(S.w[0])) >= 1.4, 'stays down ' + rotOf(S.w[0]))
+  return { deg: Math.round(rotAtDown * 57.3), sec: +tEnd.toFixed(2), after: Math.round(Math.abs(rotOf(S.w[0])) * 57.3) } })
+await t('物理: 相手が倒れ始めた後（死に体）に自分が縁を出ても、倒れた相手の負け', async () => { const S = createMatch(9); Object.assign(S.w[1], { fallen: 1, fallDir: -1, lean: -1.0, leanV: -1 }); S.w[0].x = -(S.R + 40); for (let i = 0; i < 300 && S.phase === 'run'; i++) step(S, [false, false]); expect(S.how === 'down' && S.winner === 0, JSON.stringify({ how: S.how, win: S.winner })); return { how: S.how, sec: +(S.endTick / 60).toFixed(2) } })
+await t('物理: 両者が倒れ始めたら、縁の外へ出ていても場外でなく先に土俵に着いた方の負け（Codex 12-19）', async () => { const S = createMatch(4); Object.assign(S.w[0], { fallen: 1, fallDir: -1, lean: -1, leanV: -1 }); Object.assign(S.w[1], { fallen: 1, fallDir: 1, lean: 1, leanV: 0.5 }); S.w[1].x = S.R + 60; for (let i = 0; i < 300 && S.phase === 'run'; i++) step(S, [false, false]); expect(S.how === 'down' && S.winner === 1, JSON.stringify({ how: S.how, win: S.winner })); return S.how })
+await t('物理: 勝負が決まった後は、勝った方が新しく倒れ始めない（Codex 12-19）', async () => { const S = createMatch(5); S.w[1].leanV = -30; let i = 0; for (; i < 300 && S.phase === 'run'; i++) step(S, [false, false]); S.w[0].leanV = 40; for (let k = 0; k < 120; k++) step(S, [true, true]); expect(S.phase === 'over' && S.winner === 0 && !S.w[0].fallen, JSON.stringify({ ph: S.phase, win: S.winner, f: S.w[0].fallen })); return true })
+await t('物理: 立っている間の紙の傾きは見た目45度未満・倒れて負けた紙は全部75度以上（判定と見た目が同じ・人の速さ×CPU 200試合）', async () => {
+  let mx = 0, minDown = 9, nd = 0
+  for (let sd = 1; sd <= 200; sd++) { const S = createMatch(sd), b = [makeBot('human'), makeBot('cpu-' + ['easy', 'normal', 'hard'][sd % 3])]; let a = sd * 7 + 1; const R = () => { a = (a * 16807) % 2147483647; return a / 2147483647 }
+    while (S.phase === 'run' && S.tick < 7200) { step(S, [botTap(b[0], S, 0, R), botTap(b[1], S, 1, R)]); for (const w of S.w) if (!w.fallen) mx = Math.max(mx, Math.abs(w.lean * 0.78 * Math.cos(w.yaw))) }
+    if (S.how === 'down') { nd++; minDown = Math.min(minDown, Math.abs(rotOf(S.w[1 - S.winner]))) } }
+  expect(mx * 57.3 < 45 && nd > 0 && minDown * 57.3 >= 75, JSON.stringify({ mx: mx * 57.3, nd, minDown: minDown * 57.3 })); return { standMax: Math.round(mx * 57.3), downs: nd, downMin: Math.round(minDown * 57.3) } })
 await t('釣り合い: 賢い押し方は CPU 3段階すべてに勝ち越す（つよい 5割超）', async () => { const r = ['easy', 'normal', 'hard'].map(d => many('smart', 0, 'cpu-' + d, 0, 300).a); expect(r.every(x => x > 0.5) && r[0] >= r[2], r.join()); return r })
 
 // ---- ブラウザ ----
@@ -82,9 +99,22 @@ for (const [name, bt] of [['chromium', chromium], ['webkit', webkit]]) {
       const send = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: b.x + q[0] * b.width, y: b.y + q[1] * b.height, id: 1 }] : [] })
       const y0 = await p.evaluate(() => scrollY); await send('touchStart', pts[0]); for (const q of pts.slice(1)) await send('touchMove', q); await send('touchEnd')
       const n = await ink(p), y1 = await p.evaluate(() => scrollY); expect(n > 2500, 'ink ' + n); expect(y0 === y1, 'scrolled'); await p.evaluate(() => window.dsumo.pad.reset()); return n })
+    await t(`${tag} 紙は左右に二つ折り（縦の折り目が真ん中・上から下まで・右の面が暗い・上下の辺が折り目で V）`, async () => {
+      const r = await p.evaluate(() => { const sh = document.querySelector('.sheet'), f = sh.querySelector('.fold'), a = sh.getBoundingClientRect(), b = f.getBoundingClientRect(), af = getComputedStyle(sh, '::after'); return { sc: a.left + a.width / 2, fc: b.left + b.width / 2, sh: a.height, fh: b.height, fw: b.width, afl: parseFloat(af.left), sw: a.width, afbg: af.backgroundImage, cp: getComputedStyle(sh).clipPath } })
+      expect(Math.abs(r.sc - r.fc) < 1.5 && r.fh >= r.sh - 1 && r.fw <= 14, JSON.stringify(r)); expect(/gradient/.test(r.afbg) && Math.abs(r.afl - r.sw / 2) < 1.5 && /polygon/.test(r.cp), JSON.stringify(r)); return { fw: r.fw, fh: Math.round(r.fh) } })
+    await t(`${tag} 切る時は折り目を真ん中に残す（右にだけ描いても、切った絵の左半分は空）`, async () => {
+      await stroke(p, circle(.72, .5, .12))
+      const r = await p.evaluate(async () => { const f = await window.dsumo.pad.finish(); const bm = await createImageBitmap(f.blob); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const x = c.getContext('2d'); x.drawImage(bm, 0, 0); const d = x.getImageData(0, 0, bm.width, bm.height).data; let minX = 1e9; for (let y = 0; y < bm.height; y++) for (let xx = 0; xx < bm.width; xx++) if (d[(y * bm.width + xx) * 4 + 3] > 40) { minX = Math.min(minX, xx); break } return { w: bm.width, minX } })
+      await p.evaluate(() => window.dsumo.pad.reset()); expect(r.minX > r.w * 0.5, JSON.stringify(r)); return r })
     await t(`${tag} 描いて完成 → 確認画面 → 名前（5字まで・HTMLにならない）→ 保存`, async () => {
       await drawFigure(p); await p.screenshot({ path: `shots/v-draw-${name}-${W}.png` })
-      await p.click('#btnDone'); await p.waitForFunction(() => window.dsumo.cur === 'confirm'); await p.waitForTimeout(300)
+      await p.click('#btnDone'); await p.waitForFunction(() => window.dsumo.cur === 'confirm'); await p.waitForTimeout(2400)
+      // 切り抜いて折った後: 折り目（真ん中）の左の面より右の面が暗い（V の字に立っている）
+      const lr = await p.evaluate(() => { const c = document.getElementById('prevCv'), x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data, mid = c.width / 2; let L = 0, nl = 0, R = 0, nr = 0
+        for (let y = 0; y < c.height; y += 2) for (let xx = 0; xx < c.width; xx += 2) { const k = (y * c.width + xx) * 4; if (d[k + 3] < 250) continue; const v = d[k] + d[k + 1] + d[k + 2]; if (v < 450) continue; if (xx < mid - 4) { L += v; nl++ } else if (xx > mid + 4) { R += v; nr++ } }
+        return { L: L / nl, R: R / nr, nl, nr } })
+      expect(lr.nl > 50 && lr.nr > 50 && lr.R < lr.L * 0.95, 'fold shade ' + JSON.stringify(lr))
+      await p.screenshot({ path: `shots/v-confirm-${name}-${W}.png` })
       expect(await p.inputValue('#nameIn') === 'ななし', 'default name')
       expect(!(await fit(p)).length, 'confirm fit ' + (await fit(p)).join())
       await p.fill('#nameIn', '<b>ゴリラゴリラ</b>'); await p.click('#btnGo'); await p.waitForFunction(() => window.dsumo.cur === 'mode')
@@ -109,9 +139,9 @@ for (const [name, bt] of [['chromium', chromium], ['webkit', webkit]]) {
       const got = p1.t - p0.t; expect(got >= 18, 'taps got ' + got + '/20'); expect(Math.abs(p1.x - p0.x) > 1, 'no move'); return { got, dx: +(p1.x - p0.x).toFixed(1) } })
     await t(`${tag} 左右に向かい合う（2体と土俵全体が画面内・重ならず・名前札とトンボタンの位置が左右対称）`, async () => {
       const r = await p.evaluate(() => { const m = window.dsumo.m, ar = m.arena, S = m.S; const a = ar.pt(S.w[0].x, S.w[0].y), b = ar.pt(S.w[1].x, S.w[1].y); const rc = document.getElementById('arena').getBoundingClientRect(), tb = document.getElementById('btnTap').getBoundingClientRect()
-        return { W: ar.W, H: ar.H, ax: a[0], bx: b[0], ay: a[1], by: b[1], s: ar.s, cx: ar.cx, cy: ar.cy, ky: ar.ky, tapC: tb.left + tb.width / 2, vw: innerWidth, rcb: rc.bottom, tbt: tb.top } })
+        return { R: S.R, W: ar.W, H: ar.H, ax: a[0], bx: b[0], ay: a[1], by: b[1], s: ar.s, cx: ar.cx, cy: ar.cy, ky: ar.ky, tapC: tb.left + tb.width / 2, vw: innerWidth, rcb: rc.bottom, tbt: tb.top } })
       expect(r.ax < r.bx, 'order'); expect(Math.abs(r.ay - r.by) < r.s * 30, 'same row ' + (r.ay - r.by))
-      expect(r.cx - 105 * r.s >= 0 && r.cx + 105 * r.s <= r.W, 'ring x'); expect(r.cy - 105 * r.ky * r.s - 74 * r.s >= -2 && r.cy + (105 * r.ky + 20) * r.s <= r.H + 2, 'ring y ' + JSON.stringify(r))
+      const RR = r.R + 5; expect(r.cx - RR * r.s >= 0 && r.cx + RR * r.s <= r.W, 'ring x'); expect(r.cy - RR * r.ky * r.s - 74 * r.s >= -2 && r.cy + (RR * r.ky + 20) * r.s <= r.H + 2, 'ring y ' + JSON.stringify(r))
       expect(Math.abs(r.tapC - r.vw / 2) < 2, 'tap centered'); expect(r.rcb <= r.tbt + 1, 'arena above button'); return { s: +r.s.toFixed(2), gap: Math.round(r.bx - r.ax) } })
     await t(`${tag} 崩れの手がかり: 14回/秒で押すと体勢ゲージが減り、色が変わる（画面の見た目）・転ぶ`, async () => {
       await p.evaluate(() => { const m = window.dsumo.m; m.bots[0] = null; m.__auto = setInterval(() => m.tapMe(), 70) })
@@ -142,7 +172,8 @@ for (const [name, bt] of [['chromium', chromium], ['webkit', webkit]]) {
   }
   await t('ブラウザ上の bot 試合: 全部決着し、エラーが出ない', async () => { expect(p.errs.length === 0, p.errs.join('|')); return results })
   await t('ブラウザ上の bot 試合: 何もしない人はやさしい CPU に負ける・連打14回/秒はつよい CPU に負ける', async () => { expect(results['何もしない vs やさしい'].win <= 1, 'idle won'); expect(results['連打14回/秒 vs つよい'].win <= 3, 'mash won') })
-  await t('ブラウザ上の bot 試合: 試合時間が 8〜90 秒に入る', async () => { const all = Object.values(results).flatMap(r => r.times); expect(Math.min(...all) >= 8 && Math.max(...all) <= 90, JSON.stringify(all)); return all })
+  // 連打14回/秒は自分が倒れて負けるのが決まり（12-19 から倒れ＝負け）。それ以外は一瞬で終わらず、長引きもしない
+  await t('ブラウザ上の bot 試合: 試合時間が 8〜90 秒に入る（連打14回/秒の自滅は 2 秒以上）', async () => { const all = Object.entries(results).filter(([k]) => !k.startsWith('連打14')).flatMap(([, r]) => r.times), m14 = results['連打14回/秒 vs つよい'].times; expect(Math.min(...all) >= 8 && Math.max(...all) <= 90 && Math.min(...m14) >= 2, JSON.stringify([all, m14])); return { all, m14 } })
   // 結果画面
   await p.evaluate(() => window.dsumo.startWithBot('easy', { kind: 'smart' }, 8)); await p.waitForFunction(() => !document.getElementById('result').hidden, null, { timeout: 60000 })
   await t('結果画面（勝ち/負け・時間・もう一番）が出て一画面に収まる', async () => { const b = await fit(p); expect(!b.length, b.join()); const txt = await p.locator('#stamp').textContent(); expect(/勝ち|負け/.test(txt), txt); await p.screenshot({ path: 'shots/v-result.png' }); return txt })
@@ -195,7 +226,7 @@ for (const [name, bt] of [['chromium', chromium], ['webkit', webkit]]) {
     await p.goto(URL0); await p.waitForFunction(() => window.__dsumoReady)
     await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = c.height = 300; const x = c.getContext('2d'); x.lineWidth = 14; x.beginPath(); x.arc(150, 90, 70, 0, 7); x.stroke(); const blob = await new Promise(r => c.toBlob(r)); const { paperize } = await import('./sprite.js?v=1'); const m = window.dsumo; m.me.blob = blob; m.me.bmp = await createImageBitmap(blob); m.me.paper = paperize(m.me.bmp) })
     await p.evaluate(() => window.dsumo.startWithBot('hard', { kind: 'idle' }, 1)); await p.waitForFunction(() => window.dsumo.m && window.dsumo.m.S.phase === 'over', null, { timeout: 60000 }); await p.waitForTimeout(450)
-    const r = await p.evaluate(() => { const m = window.dsumo.m, ar = m.arena, w = m.S.w[0], q = ar.pt(w.x, w.y, w.z); return { x: q[0], W: ar.W, out: w.out, wx: w.x } }); expect(r.out && r.x > 0 && r.x < r.W, JSON.stringify(r)); await p.screenshot({ path: `shots/v-fall-${name}.png` }); return r })
+    const r = await p.evaluate(() => { const m = window.dsumo.m, ar = m.arena, w = m.S.w[0], q = ar.pt(w.x, w.y, w.z); return { x: q[0], W: ar.W, out: w.out, wx: w.x } }); expect(r.out && r.x > 8 && r.x < r.W - 8, JSON.stringify(r)); await p.screenshot({ path: `shots/v-fall-${name}.png` }); return r })
   await browser.close()
 }
 await t('名前の混入なし（個人名が 0 件）', async () => { const { execSync } = await import('node:child_process'); const pat = Buffer.from('dG1rNG1lblx8dG9tb2tpXHxhbmRvdW1penVraQ==', 'base64').toString(); let o = ''; try { o = execSync(`grep -rIil "${pat}" . --exclude-dir=node_modules --exclude-dir=shots --exclude-dir=.git`).toString() } catch (e) {} expect(!o.trim(), o) })

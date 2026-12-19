@@ -1,10 +1,10 @@
-import { createMatch, step, P, DT } from './sim.js?v=2'
-import { makeBot, botTap } from './bots.js?v=1'
-import { Pad, COLORS, WIDTHS } from './pad.js?v=1'
-import { Arena, drawPaperDoll } from './arena.js?v=2'
-import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=2'
-import * as store from './store.js?v=1'
-import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=3'
+import { createMatch, step, P, DT } from './sim.js?v=6'
+import { makeBot, botTap } from './bots.js?v=6'
+import { Pad, COLORS, WIDTHS } from './pad.js?v=6'
+import { Arena, drawPaperDoll } from './arena.js?v=6'
+import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=6'
+import * as store from './store.js?v=6'
+import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=6'
 
 const $ = id => document.getElementById(id)
 const Snd = window.Snd
@@ -74,7 +74,7 @@ $('btnDone').onclick = async () => {
 }
 let pending = null
 // ---------- 力士の確認 ----------
-// 確認画面: 二つ折りの紙に描いた絵を、はさみで切り抜き（2枚いっしょに）、パカッと開いて立たせる。1回だけ動く
+// 確認画面: 左右に二つ折りした紙（真ん中に縦の折り目）に描いた絵を、はさみで切り抜き、折り目で山折りにして V の字に立たせる。1回だけ動く
 function outlineOf(spr) {
   if (spr.outline) return spr.outline
   const w = spr.cv.width, h = spr.cv.height, c = document.createElement('canvas'); c.width = w; c.height = h
@@ -91,15 +91,25 @@ async function drawPreview() {
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr)
   const c = cv.getContext('2d'), W = r.width, H = r.height, ky = 0.45
   // 物理の単位 → 画面。紙（折った台紙）ごと入る大きさ
-  const cardW = sh.prof.reduce((m, q) => q ? Math.max(m, q[0], q[1]) : m, 0) * 2 + 30, cardH = sh.h + 22
-  const s = Math.min(W * 0.78 / cardW, H * 0.6 / cardH), fx = W / 2, fy = H * 0.5 + sh.h * s * 0.45
-  const cutL = -cardW / 2 * s, cutT = -(sh.h + 0) * s, cw = cardW * s, ch = cardH * s
-  const D2 = D, k = D2.k * s, ox = -D2.axis * k, oy = -(D2.y1 + 1) * k, dw = spr.cv.width * k, dh = spr.cv.height * k
+  // 台紙は折り目（絵の幅の真ん中）を中心に左右同じ幅
+  const cardW = spr.cv.width * D.k + 16, cardH = sh.h + 22
+  const s = Math.min(W * 0.78 / cardW, H * 0.6 / cardH), fy = H * 0.5 + sh.h * s * 0.45
+  const k = D.k * s, crx = (spr.cv.width / 2 - D.axis) * k, fx = W / 2 - crx
+  const cutL = crx - cardW / 2 * s, cutT = -(sh.h + 0) * s, cw = cardW * s, ch = cardH * s
+  const ox = -D.axis * k, oy = -(D.y1 + 1) * k, dw = spr.cv.width * k, dh = spr.cv.height * k
+  // 左右に折った紙: 左の面は明るく、右の面は少し奥へ向いて暗い。真ん中に縦の折り目
+  const sheet = (x, L, T, w, h) => {
+    x.fillStyle = '#f4ecd9'; x.fillRect(L, T, w / 2, h)
+    const g = x.createLinearGradient(L + w / 2, 0, L + w, 0); g.addColorStop(0, '#d9cba9'); g.addColorStop(0.25, '#e6dabf'); g.addColorStop(1, '#ece2cb')
+    x.fillStyle = g; x.fillRect(L + w / 2, T, w / 2, h)
+    x.fillStyle = 'rgba(255,252,240,0.8)'; x.fillRect(L + w / 2 - 2, T, 1.5, h)
+    x.fillStyle = 'rgba(90,65,35,0.45)'; x.fillRect(L + w / 2, T, 1.5, h)
+  }
   const t0 = performance.now(), id = (drawPreview.id = (drawPreview.id || 0) + 1)
   let sCut = 0, sOpen = 0
   // 台紙を切った残り（絵の形をくり抜いた紙）。落ちていく
   const scrap = document.createElement('canvas'); scrap.width = Math.ceil(cw * dpr); scrap.height = Math.ceil(ch * dpr)
-  { const x = scrap.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = '#f4ecd9'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'destination-out'; x.drawImage(spr.cv, ox - cutL, oy - cutT, dw, dh) }
+  { const x = scrap.getContext('2d'); x.scale(dpr, dpr); sheet(x, 0, 0, cw, ch); x.globalCompositeOperation = 'destination-out'; x.drawImage(spr.cv, ox - cutL, oy - cutT, dw, dh) }
   const tick = () => {
     if (id !== drawPreview.id || cur !== 'confirm') return
     const t = (performance.now() - t0) / 1000
@@ -113,18 +123,16 @@ async function drawPreview() {
     c.fillStyle = `rgba(50,30,10,${0.18 + 0.18 * open})`; c.beginPath(); c.ellipse(fx + 2, fy - 6 * ky * s * open, Math.max(sh.base, 10) * s * 1.4, (3 + 8 * open) * ky * s, 0, 0, 7); c.fill()
     c.save(); c.translate(fx, fy)
     if (fall < 1) {
-      // 二つ折りの台紙: 後ろの1枚が少し上・右にのぞく。上の辺が折り目
+      // 左右に二つ折りして開いた台紙: 真ん中の縦の折り目・右の面は少し暗い
       c.save(); c.globalAlpha = 1 - fall; c.translate(0, fall * fall * 60)
       if (cutK < 1) {
-        c.fillStyle = '#d9cbaa'; c.fillRect(cutL + 4, cutT - 3, cw, ch)
-        c.fillStyle = '#f4ecd9'; c.fillRect(cutL, cutT, cw, ch)
-        c.fillStyle = 'rgba(90,70,40,0.25)'; c.fillRect(cutL, cutT, cw, 2)
+        sheet(c, cutL, cutT, cw, ch)
       } else {
         c.drawImage(scrap, cutL, cutT, cw, ch)
       }
       c.restore()
     }
-    if (fall >= 1) drawPaperDoll(c, spr, s, open, ky)
+    if (fall >= 1) drawPaperDoll(c, spr, s, open, ky, true)
     else {
       c.drawImage(spr.cv, ox, oy, dw, dh)
       // 切り取り線: 中心から一周するように見せる
@@ -218,6 +226,7 @@ class Match {
       else if (e.k === 'bump') { sfx('bump', { vol: Math.min(1, 0.3 + e.s / 40), gap: 90 }); ar.shake = Math.min(7, ar.shake + e.s * 0.35); const a = S.w[0], b = S.w[1]; ar.addFx('bump', (a.x + b.x) / 2, (a.y + b.y) / 2, e.s, e.h || 20) }
       else if (e.k === 'fall') { sfx('bump', { vol: 0.5, gap: 100, rate: 0.8 }) }
       else if (e.k === 'out') { sfx('fall', { vol: 0.9 }) }
+      else if (e.k === 'down') { sfx('fall', { vol: 0.8, rate: 1.15 }); ar.shake = Math.min(7, ar.shake + 4); ar.addFx('land', S.w[e.i].x, S.w[e.i].y) }
     }
     for (let i = 0; i < 2; i++) { const w = S.w[i]; if (w.out && w.z < -20 && !this.landed[i]) { this.landed[i] = 1; ar.addFx('land', w.x, w.y); ar.shake = 4; sfx('bump', { vol: 0.8, rate: 0.6 }) } }
   }
@@ -283,7 +292,10 @@ let battleArena = null, lastRes = null
 function showResult(S) {
   const win = S.winner === 0
   $('stamp').textContent = win ? t('win') : t('lose'); $('stamp').className = 'stamp' + (win ? '' : ' lose')
-  lastRes = { win, sec: Math.max(1, Math.round(S.endTick / 60)) }; $('rtime').textContent = t('bout', lastRes.sec)
+  lastRes = { win, sec: Math.max(1, Math.round(S.endTick / 60)) }
+  // 決まり手: 土俵の外＝押し出し・倒れた＝突き倒し（叩きすぎで自分から倒れたら、それと分かる言葉）
+  const L = S.w[1 - S.winner], km = S.how === 'down' ? (L && L.fallBy === 'wob' ? 'kSelf' : 'kDown') : 'kOut'
+  lastRes.km = km; $('rtime').textContent = t(km) + '　' + t('bout', lastRes.sec)
   $('result').hidden = false; $('btnTap').style.visibility = 'hidden'; sfx(win ? 'win' : 'lose', { vol: 0.8 })
 }
 $('btnPost').onclick = () => {
@@ -322,12 +334,12 @@ window.dsumo = {
   show, me, pad, store, cleanName, get cur() { return cur }, get m() { return battleM }, startBattle, snap,
   async startWithBot(diff, botA, speed = 1) { Snd.init(); await startBattle(diff); const m = battleM; if (botA) m.bots[0] = makeBot(botA.kind, botA.rate); m.speed = speed; return true },
 }
-onLang(() => { if (!me.blob) me.name = t('nobody'); const ni = $('nameIn'); if (ni && (!ni.value || ['ななし', 'Nobody', '무명'].includes(ni.value))) ni.value = t('nobody'); if (!$('result').hidden && lastRes) { $('stamp').textContent = t(lastRes.win ? 'win' : 'lose'); $('rtime').textContent = t('bout', lastRes.sec) } if (battleM) { battleM.arena.names = [me.name, cpuInfo ? t('c' + cpuInfo.id) : ''] } syncSnd() })
+onLang(() => { if (!me.blob) me.name = t('nobody'); const ni = $('nameIn'); if (ni && (!ni.value || ['ななし', 'Nobody', 'Nobod', 'Anon', '무명'].includes(ni.value))) ni.value = t('nobody'); if (!$('result').hidden && lastRes) { $('stamp').textContent = t(lastRes.win ? 'win' : 'lose'); $('rtime').textContent = t(lastRes.km) + '　' + t('bout', lastRes.sec) } if (battleM) { battleM.arena.names = [me.name, cpuInfo ? t('c' + cpuInfo.id) : ''] } syncSnd() })
 applyLang()
 // 古い iOS（15 未満）はトップレベルの await で全体が構文エラーになるので、関数で包む
 ;(async () => {
   await loadSaved()
-  if (['ななし', 'Nobody', '무명'].includes(me.name)) me.name = t('nobody')
+  if (['ななし', 'Nobody', 'Nobod', 'Anon', '무명'].includes(me.name)) me.name = t('nobody')
   $('nameIn').value = t('nobody')
   show('title')
   requestAnimationFrame(loop)

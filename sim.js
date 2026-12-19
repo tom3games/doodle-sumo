@@ -2,32 +2,32 @@
 // 固定 60Hz。入力は「この tick に押した人」の配列だけ。乱数は state に持つ（同じ種・同じ入力なら同じ試合）
 export const DT = 1 / 60
 export const P = {
-  R: 100,            // 土俵の半径
+  R: 130,            // 土俵の半径（12-19 本人「ステージ狭い」で 100→130）
   r: 22,             // 力士の足元の半径
   startX: 42,        // 開始位置（中心から。左右に向かい合う）
   // 紙の傾き（ぶつかった衝撃・押されて後ろへ傾く分）: ばね
-  K: 300, C: 8.5, tipAt: 0.85,   // これ以上傾くと転ぶ (rad)
+  K: 300, C: 8.5,
   tapKick: 2.2,      // トントン1回の傾きの揺れ（見た目の「トン」）
   tapGap: 4,         // 受け付ける最小の間隔(tick)。60/4=15回/秒まで
   // 押す速さ（回/秒）→ 前に出る力。速いほど強い
-  thrust: 25, pow: 0.45, wobSlip: 0.45, nz: 0.08, pulse: 0.5,
+  thrust: 30, pow: 0.45, wobSlip: 0.45, nz: 0.08, pulse: 0.5,
   // 速すぎると自分の体勢が崩れる: 速さ(ならした値)が wobFrom を超えた分だけ崩れが溜まり、1 で転ぶ。緩めると戻る
-  wobFrom: 6.8, wobGain: 0.18, wobRec: 0.25, wobWin: 0.7,
+  wobFrom: 7.0, wobGain: 0.18, wobRec: 0.25, wobWin: 0.7,
   mu: 3, visc: 3.0,  // 床の摩擦(減速 u/s^2)・粘り(1/s)
   rimGrip: 1.7,      // 土俵の縁（俵）での粘り倍率＝踏ん張り
   rimZone: 15,
   slide: 85,         // 縁を越えて重心が外へ出た時に落ちる向きの加速
   fallMu: 4,         // 転んだ紙は引きずられる分、摩擦が強い
-  getUp: 1.5,        // 転んでから起き上がるまで(秒)。トントンで縮む
-  getUpTap: 0.12,
+  // 転倒: 傾きが tipOf を越えたら倒れ始め、もう起き上がらない。紙が土俵に着いた（downAt）所で負け
+  fallG: 4.5, downAt: 1.75, flat: 1.95,
   e: 0.34,           // 当たった時の反発
-  kickMax: 6, leanKick: 0.6,    // 当たった時、後ろに傾く量
-  leanPress: 0.08,  // 押されている間、後ろに傾く量
+  kickMax: 6, leanKick: 0.22,    // 当たった時、後ろに傾く量
+  leanPress: 0.03,  // 押されている間、後ろに傾く量
   yawK: 60, yawC: 13, // 相手のほうを向く力
   yawNoise: 0.35,     // トントンのたびの向きのぶれ (rad/s)
-  hurryFrom: 12,     // これを過ぎると押し合いが激しくなる(秒)
-  hurryRate: 0.06,
-  shrinkFrom: 45, shrinkRate: 1.6, // 70秒を過ぎたら土俵が狭くなる
+  hurryFrom: 10,     // これを過ぎると押し合いが激しくなる(秒)
+  hurryRate: 0.09,
+  shrinkFrom: 40, shrinkRate: 2.1, // 40秒を過ぎたら土俵が狭くなる
   outAt: 0.75,       // 重心が R + r*outAt を超えたら土俵の外
 }
 
@@ -35,10 +35,10 @@ export const P = {
 const DEF_PROF = Array.from({ length: 24 }, (_, j) => { const f = j / 24; const w = f < 0.3 ? 13 : f < 0.5 ? 20 : f < 0.68 ? 27 : f < 0.74 ? 16 : 14; return [w, w] })
 export const DEFAULT_SHAPE = { h: 84, cg: 38, base: 16, mass: 1, prof: DEF_PROF }
 // 形から決まる強さ: 足を広く・重心を低くすると転びにくい。大きい（面積が広い）ほど重い
-export function tipOf(sh) { return clamp(0.35 + 0.9 * sh.base / sh.cg * 1.15, 0.55, 1.15) }
+export function tipOf(sh) { return clamp(0.35 + 0.9 * sh.base / sh.cg * 1.15, 0.55, 0.95) }
 export function footOf(sh) { return clamp(sh.base, 10, 30) }
 // 見た目と当たり判定で共通の、紙の傾き（画面の上で時計回りが正）
-export function rotOf(w) { const c = Math.cos(w.yaw); return w.lean * 0.78 * c + (!w.out && !w.fallen ? (c >= 0 ? 1 : -1) * Math.sin(w.wobPh || 0) * Math.min(1, w.wob || 0) * 0.3 : 0) }
+export function rotOf(w) { const c0 = Math.cos(w.yaw), c = w.fallen ? (c0 >= 0 ? 1 : -1) : c0; return w.lean * 0.78 * c + (!w.out && !w.fallen ? (c >= 0 ? 1 : -1) * Math.sin(w.wobPh || 0) * Math.min(1, w.wob || 0) * 0.3 : 0) }
 const BH = 3, NB = 44, RD = 10
 // 相手のいる側（sgn=+1 なら右）へ、高さごとに紙がどこまで出ているか
 function reach(w, sh, sgn) {
@@ -79,7 +79,7 @@ const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI;
 export function makeWrestler(i, sx = i === 0 ? -P.startX : P.startX) {
   return {
     x: sx, y: 0, vx: 0, vy: 0, yaw: i === 0 ? 0 : Math.PI, yawV: 0,
-    lean: 0, leanV: 0, rate: 0, rate2: 0, nz: 0, wob: 0, wobPh: 0, shaky: 0, fallen: 0, fallT: 0, fallDir: 1, out: 0, z: 0, vz: 0, spin: 0, spinV: 0,
+    lean: 0, leanV: 0, rate: 0, rate2: 0, nz: 0, wob: 0, wobPh: 0, fallen: 0, fallT: 0, fallDir: 1, fallBy: '', downT: -1, out: 0, z: 0, vz: 0, spin: 0, spinV: 0,
     lastTap: -99, lastTap0: -99, taps: 0, push: 0,
   }
 }
@@ -108,8 +108,7 @@ export function step(S, taps) {
     const ok = S.phase === 'run' && taps && taps[i] && S.tick - w.lastTap >= P.tapGap
     if (ok) {
       w.lastTap0 = w.lastTap; w.lastTap = S.tick; w.taps++
-      if (w.fallen === 1) { w.fallT += P.getUpTap }   // 倒れている間のトントンは起き上がりを早める
-      else if (!w.fallen) {
+      if (!w.fallen) {
         const iv = S.tick - w.lastTap0, inst = iv > 60 ? 2 : 60 / Math.max(P.tapGap, iv)
         w.rate = iv > 60 ? inst : w.rate * 0.6 + inst * 0.4
         w.leanV += P.tapKick; w.yawV += (rng(S) * 2 - 1) * P.yawNoise
@@ -131,15 +130,14 @@ export function step(S, taps) {
       w.leanV += (-P.K * w.lean - P.C * w.leanV) * DT
       w.lean += w.leanV * DT
       const tipW = w.wob >= 1
-      if (tipW || Math.abs(w.lean) > tipOf(S.sh[i])) { w.fallen = 1; w.fallT = 0; w.fallDir = tipW ? 1 : (w.lean > 0 ? 1 : -1); w.wob = 0; w.shaky = tipW ? 0.3 : 0; if (tipW) w.fallT = -1.0; S.stats.falls[i]++; S.events.push({ k: 'fall', i }) }
-    } else if (w.fallen === 1) {
-      const goal = w.fallDir * 1.45
-      w.lean += (goal - w.lean) * Math.min(1, 9 * DT); w.leanV = 0
-      w.fallT += DT
-      if (w.fallT > P.getUp) { w.fallen = 2; w.fallT = 0 }
+      // 勝負が決まった後は新しく倒れ始めない（決まり手が出た後に勝った方が倒れて見えないように）
+      if (S.phase === 'run' && (tipW || Math.abs(w.lean) > tipOf(S.sh[i]))) { w.fallen = 1; w.fallT = 0; w.fallDir = tipW ? 1 : (w.lean > 0 ? 1 : -1); w.fallBy = tipW ? 'wob' : 'hit'; w.wob = 0; w.leanV = w.fallDir * Math.min(2.5, Math.abs(w.leanV)); S.stats.falls[i]++; S.events.push({ k: 'fall', i }) }
     } else {
-      w.lean *= Math.max(0, 1 - 8 * DT); w.fallT += DT
-      if (Math.abs(w.lean) < 0.04) { w.lean = 0; w.leanV = 0; w.rate = 0; w.rate2 = 0; w.wob = w.shaky || 0; w.shaky = 0; w.fallen = 0; S.events.push({ k: 'getup', i }) }
+      // 倒れ始めたら起き上がらない。重さで加速しながら倒れ、紙が土俵に着いたら負け（判定と見た目を同じ角度で）
+      const goal = w.fallDir * P.flat
+      if (Math.abs(w.lean) < P.flat) { w.leanV += w.fallDir * P.fallG * (0.35 + Math.sin(Math.min(1.5, Math.abs(w.lean) * 0.78))) * DT; w.lean += w.leanV * DT }
+      if (Math.abs(w.lean) >= P.flat) { w.lean = goal; w.leanV *= -0.25; if (Math.abs(w.leanV) < 0.3) w.leanV = 0 }
+      w.fallT += DT
     }
     // ---- 前進 ----
     const hx = Math.cos(w.yaw), hy = Math.sin(w.yaw)
@@ -204,11 +202,22 @@ export function step(S, taps) {
       S.touch = hc
     } else S.touch = 0
   }
+  // ---- 倒れ: 紙が土俵に着いたら（傾き downAt＝見た目 約78度）負け。両方なら先に深く倒れた方 ----
+  if (S.phase === 'run') {
+    const downs = [0, 1].filter(i => W[i].fallen && Math.abs(W[i].lean) >= P.downAt)
+    if (downs.length) {
+      const loser = downs.length === 2 ? (W[0].fallT >= W[1].fallT ? 0 : 1) : downs[0]
+      S.phase = 'over'; S.winner = 1 - loser; S.endTick = S.tick; S.how = 'down'; W[loser].downT = S.tick
+      S.events.push({ k: 'down', i: loser })
+    }
+  }
   // ---- 場外判定 ----
   if (S.phase === 'run') {
     const dist = W.map(w => Math.hypot(w.x, w.y) - S.R)
-    const outs = [0, 1].filter(i => dist[i] > footOf(S.sh[i]) * P.outAt)
+    // どちらかが倒れ始めた（死に体）後は場外で決めない。倒れた方が土俵に着いた所で決まる（両者が倒れ始めても同じ）
+    const outs = W[0].fallen || W[1].fallen ? [] : [0, 1].filter(i => dist[i] > footOf(S.sh[i]) * P.outAt)
     if (outs.length) {
+      S.how = 'out'
       const loser = outs.length === 2 ? (dist[0] > dist[1] ? 0 : 1) : outs[0]
       S.phase = 'over'; S.winner = 1 - loser; S.endTick = S.tick
       const w = W[loser]; w.out = 1; w.vx *= 0.4; w.vy *= 0.4; w.vz = 55; w.spinV = (w.x >= 0 ? 1 : -1) * 3.2
