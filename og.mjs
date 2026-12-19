@@ -27,9 +27,9 @@ body{margin:0;width:1200px;height:630px;overflow:hidden;background:linear-gradie
 .shot{position:absolute;left:70px;top:30px;height:570px;transform:rotate(-2deg);box-shadow:0 20px 50px rgba(0,0,0,.6);border:6px solid #f6efde}
 .r{position:absolute;left:560px;right:40px;top:70px;bottom:60px;display:flex;flex-direction:column;justify-content:center;color:#f6efde}
 .k{align-self:flex-start;background:#b8312f;font-weight:900;font-size:36px;letter-spacing:.3em;padding:8px 22px;transform:rotate(-3deg)}
-h1{margin:26px 0 0;font-weight:900;font-size:150px;line-height:1.02;text-shadow:0 5px 0 #0d1130}
+h1{margin:26px 0 0;font-weight:900;font-size:130px;line-height:1.02;text-shadow:0 5px 0 #0d1130}
 .q{margin-top:34px;font-family:sans-serif;font-weight:800;font-size:34px;color:#ffd700;line-height:1.4}
-</style></head><body><img class="shot" src="${img}"><div class="r"><div class="k">おえかき</div><h1>トントン<br>相撲</h1><div class="q">速く押すほど効く。<br>でも速すぎると、自分が転ぶ。</div></div></body></html>`)
+</style></head><body><img class="shot" src="${img}"><div class="r"><div class="k">おえかき</div><h1>TapTap<br>Sumo</h1><div class="q">速く押すほど効く。<br>でも速すぎると、自分が転ぶ。</div></div></body></html>`)
 await og.waitForTimeout(800)
 await og.screenshot({ path: `${ROOT}/og.png` })
 await b.close(); server.kill()

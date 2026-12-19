@@ -1,7 +1,7 @@
 // 土俵と力士の描画（Canvas 2D・固定カメラ）。物理は sim.js。ここは表示だけ
 // 世界は「紙工作の国技館」: 吊り屋根・水引幕・四色の房・切り絵の観客。力士は左右に二つ折りにした紙（V の字）で立つ
-import { P, rotOf } from './sim.js?v=6'
-import { shapeOf, FOLD } from './sprite.js?v=6'
+import { P, rotOf } from './sim.js?v=8'
+import { shapeOf, FOLD } from './sprite.js?v=8'
 const THICK = 22
 const C = { clay: '#cc9f66', side: '#94693a', side2: '#7c5730', straw: '#dcb85f', strawD: '#a98534', line: '#f6efde', ink: '#1c1c22', red: '#b8312f' }
 const lerp = (a, b, t) => a + (b - a) * t

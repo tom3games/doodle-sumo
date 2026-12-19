@@ -1,11 +1,11 @@
 // 日本語・英語・韓国語。画面の文は data-i（本文）・data-ia（aria-label）で鍵を引く
 export const LANGS = ['ja', 'en', 'ko']
 const D = {
-  title: { ja: 'おえかきトントン相撲', en: 'Doodle Ton-Ton Sumo', ko: '그림 통통 스모' },
+  title: { ja: 'TapTapSumo', en: 'TapTapSumo', ko: 'TapTapSumo' },
   desc: { ja: '自分で描いた絵が紙の力士になる。ボタンをトントンして、土俵の外へ押し出せ。速く押すほど効くけど、速すぎると自分が転ぶ。', en: 'Your own drawing becomes a paper sumo wrestler. Tap to push your rival out of the ring. Faster taps push harder, but tap too fast and you tumble.', ko: '내가 그린 그림이 종이 스모 선수가 돼요. 버튼을 통통 눌러 상대를 밀어내세요. 빠를수록 세게 밀지만 너무 빠르면 내가 넘어져요.' },
   loading: { ja: '土俵をならし中', en: 'Raking the ring', ko: '씨름판을 고르는 중' },
   kicker: { ja: 'おえかき', en: 'DOODLE', ko: '그림' },
-  logo: { ja: 'トントン<br>相撲', en: 'TON-TON<br>SUMO', ko: '통통<br>스모' },
+  logo: { ja: 'TapTap<br>Sumo', en: 'TapTap<br>Sumo', ko: 'TapTap<br>Sumo' },
   start: { ja: 'はじめる', en: 'Start', ko: '시작' },
   how: { ja: '遊び方', en: 'How to play', ko: '게임 방법' },
   sound: { ja: '音', en: 'Sound', ko: '소리' },
@@ -56,7 +56,7 @@ const D = {
   post: { ja: 'Xでポスト', en: 'Post on X', ko: 'X에 올리기' },
   shareWin: { ja: (n, c) => `${c}に勝った！ 自分で描いた「${n}」が土俵で戦う。`, en: (n, c) => `My own drawing "${n}" beat ${c}!`, ko: (n, c) => `내가 그린 "${n}"이(가) ${c}에게 이겼어요!` },
   shareLose: { ja: (n, c) => `${c}に負けた… 自分で描いた「${n}」が土俵で戦う。`, en: (n, c) => `My own drawing "${n}" lost to ${c}...`, ko: (n, c) => `내가 그린 "${n}"이(가) ${c}에게 졌어요...` },
-  tag: { ja: '#おえかきトントン相撲', en: '#DoodleTonTonSumo', ko: '#그림통통스모' },
+  tag: { ja: '#TapTapSumo', en: '#TapTapSumo', ko: '#TapTapSumo' },
   c0: { ja: 'おにぎり', en: 'Onigiri', ko: '주먹밥' },
   c1: { ja: 'ねこ丸', en: 'Nekomaru', ko: '네코마루' },
   c2: { ja: 'だいこん', en: 'Daikon', ko: '무' },

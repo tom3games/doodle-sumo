@@ -1,10 +1,10 @@
-import { createMatch, step, P, DT } from './sim.js?v=6'
-import { makeBot, botTap } from './bots.js?v=6'
-import { Pad, COLORS, WIDTHS } from './pad.js?v=6'
-import { Arena, drawPaperDoll } from './arena.js?v=6'
-import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=6'
-import * as store from './store.js?v=6'
-import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=6'
+import { createMatch, step, P, DT } from './sim.js?v=8'
+import { makeBot, botTap } from './bots.js?v=8'
+import { Pad, COLORS, WIDTHS } from './pad.js?v=8'
+import { Arena, drawPaperDoll } from './arena.js?v=8'
+import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=8'
+import * as store from './store.js?v=8'
+import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=8'
 
 const $ = id => document.getElementById(id)
 const Snd = window.Snd

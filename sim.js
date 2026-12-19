@@ -1,4 +1,4 @@
-// トントン相撲の物理。DOM に触らない純粋な計算（ブラウザ・Node・Cloudflare Workers で同じ結果）
+// TapTapSumo の物理。DOM に触らない純粋な計算（ブラウザ・Node・Cloudflare Workers で同じ結果）
 // 固定 60Hz。入力は「この tick に押した人」の配列だけ。乱数は state に持つ（同じ種・同じ入力なら同じ試合）
 export const DT = 1 / 60
 export const P = {

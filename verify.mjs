@@ -1,5 +1,5 @@
 import './mute-auto.mjs'
-// おえかきトントン相撲 の検査。node verify.mjs（Chromium と WebKit。音は出さない）
+// TapTapSumo の検査。node verify.mjs（Chromium と WebKit。音は出さない）
 import { chromium, webkit } from 'playwright'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -203,7 +203,7 @@ for (const [name, bt] of [['chromium', chromium], ['webkit', webkit]]) {
       expect(!bad.length, bad.join('|')); expect(p.errs.length === 0, p.errs.join('|')) })
     await t(`[${name}] ${lng}: 結果の X ポストに ゲーム名のハッシュタグと ?lang が入る`, async () => {
       const u = await p.evaluate(() => new Promise(res => { window.open = u => res(u); document.getElementById('btnPost').click() })); const d = decodeURIComponent(u)
-      expect(/x\.com\/intent\/post/.test(u) && d.includes(lng === 'ko' ? '#그림통통스모' : '#DoodleTonTonSumo') && d.includes('tom3games.com/play/doodle-sumo/?lang=' + lng), d); return d.slice(0, 90) })
+      expect(/x\.com\/intent\/post/.test(u) && d.includes('#TapTapSumo') && d.includes('tom3games.com/play/doodle-sumo/?lang=' + lng), d); return d.slice(0, 90) })
     await p.ctx.close()
   }
   const p = await open(browser, 390, 844, { locale: 'ja-JP' })
