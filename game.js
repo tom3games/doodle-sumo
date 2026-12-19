@@ -301,7 +301,7 @@ function showResult(S) {
 $('btnPost').onclick = () => {
   if (!lastRes) return
   const o = cpuInfo ? t('c' + cpuInfo.id) : '', txt = t(lastRes.win ? 'shareWin' : 'shareLose', me.name, o) + '\n' + t('tag')
-  window.open('https://x.com/intent/post?text=' + encodeURIComponent(txt) + '&url=' + encodeURIComponent('https://tom3games.com/play/doodle-sumo/' + (lang === 'ja' ? '' : '?lang=' + lang)), '_blank', 'noopener')
+  window.open('https://x.com/intent/post?text=' + encodeURIComponent(((t, c) => /\n#[^\n]*$/.test(t) ? t.replace(/\n(#[^\n]*)$/, '\n' + c + '\n$1') : t + '\n' + c)(txt, ({ ja: '作', ko: '제작' }[(document.documentElement.lang || '').slice(0, 2)] || 'by') + ' @ktomo_dev')) + '&url=' + encodeURIComponent('https://tom3games.com/play/doodle-sumo/' + (lang === 'ja' ? '' : '?lang=' + lang)), '_blank', 'noopener')
 }
 $('btnLang').onclick = e => { e.stopPropagation(); const m = $('langMenu'); m.hidden = !m.hidden; $('btnLang').setAttribute('aria-expanded', String(!m.hidden)) }
 for (const b of document.querySelectorAll('#langMenu [data-l]')) b.onclick = e => { e.stopPropagation(); setLang(b.dataset.l); $('langMenu').hidden = true; $('btnLang').setAttribute('aria-expanded', 'false') }
