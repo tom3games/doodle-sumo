@@ -1,7 +1,7 @@
 import { createMatch, step, P, DT } from './sim.js?v=11'
 import { makeBot, botTap } from './bots.js?v=8'
 import { Pad, COLORS, WIDTHS } from './pad.js?v=9'
-import { Arena, drawPaperDoll, halvesOf, drawHalf } from './arena.js?v=11'
+import { Arena, drawPaperDoll, halvesOf, drawHalf } from './arena.js?v=12'
 import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=11'
 import * as store from './store.js?v=8'
 import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=11'
@@ -233,6 +233,7 @@ class Match {
   }
   events() {
     const S = this.S, ar = this.arena
+    ar.press = S.touch && S.phase === 'run' ? 1 : 0
     if (this.o.silent) { S.events.length = 0; return }
     for (const e of S.events) {
       if (e.k === 'tap') { const w = S.w[e.i]; if (e.i === 0 || this.o.sfxAll) sfx('tap', { vol: e.i === 0 ? 0.55 : 0.28, gap: 45, jitter: 0.08 }); if (e.i === 0 && !this.o.noRings) ar.addFx('tap', w.x, w.y); ar.tapHop(e.i); ar.dohyoWob = Math.min(1.6, ar.dohyoWob + 0.5) }

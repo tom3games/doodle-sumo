@@ -46,10 +46,11 @@ export function drawHalf(c, H, side, a, cx, oy, k, ky, shade) {
 // 原点は足元の真ん中。open: 0=閉じて（右の半分が裏に畳まれて）平ら 1=V の字に開いて立つ（1を少し越えてもよい）
 // flat=true の時は open: 0=平らに広げた紙 1=V の字（切り抜いた直後に折って立てる）
 // yaw: 体のひねり（正=右を向く）。折り目を軸に、左の半分は手前へ・右の半分は奥へ回る
-export function drawPaperDoll(c, spr, s, open, ky, flat = false, yaw = 0) {
+// fold: 折りの角度（ぶつかった瞬間は浅くなる＝山折りの折り目がつぶれて V が開く）
+export function drawPaperDoll(c, spr, s, open, ky, flat = false, yaw = 0, fold = FOLD) {
   const sh = shapeOf(spr), D = sh.draw, k = D.k * s, H = halvesOf(spr)
   const Hs = (D.y1 + 1 - D.y0) * k, cx = (H.xc - D.axis) * k, oy = -(D.y1 + 1) * k
-  const aL = Math.max(0, open) * FOLD - yaw, aR = (flat ? Math.max(0, open) * FOLD : Math.PI - Math.max(0, open) * (Math.PI - FOLD)) + yaw
+  const aL = Math.max(0, open) * fold - yaw, aR = (flat ? Math.max(0, open) * fold : Math.PI - Math.max(0, open) * (Math.PI - fold)) + yaw
   c.imageSmoothingQuality = 'high'
   // 光は左上: 左の半分は明るいまま、右の半分は奥へ向くほど暗い。裏は暗め
   const shR = Math.cos(aR) >= 0 ? Math.max(0, 0.08 + 0.42 * Math.sin(aR)) : 0.3, shL = Math.cos(aL) >= 0 ? Math.max(0, 0.4 * Math.sin(aL) - 0.12) : 0.3
@@ -68,6 +69,7 @@ export class Arena {
     this.speck = []; const r = rnd(5)
     for (let i = 0; i < 180; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (P.R - 8); this.speck.push([Math.cos(a) * d, Math.sin(a) * d, 0.4 + r() * 0.9, r() < 0.5 ? 0 : 1]) }
     this.drop = [0, 0]; this.open = [1, 1]; this.hop = [0, 0]
+    // 折り目のつぶれ（見た目だけ）: squash はぶつかった瞬間に上がってすぐ戻る・press は押し合っている間の分
     this.resize()
   }
   resize() {
@@ -90,6 +92,7 @@ export class Arena {
   pt(x, y, z = 0) { const f = this.f(y); return [this.cx + x * this.s * f, this.cy + y * this.ky * this.s * f - z * this.s] }
   setWrestlers(a, b, names) { this.sprites = [a, b]; this.names = names; for (const s of [a, b]) if (s) shapeOf(s) }
   addFx(k, x, y, s, z = 6) {
+    if (k === 'bump') { const q = Math.min(1, 0.35 + (s || 0) / 14); this.squash = (this.squash || [0, 0]).map(v => Math.max(v, q)) }
     if (k === 'bump') for (let i = 0; i < 7; i++) this.fx.push({ k: 'bit', x, y, z, vx: (Math.random() - 0.5) * 70, vy: (Math.random() - 0.5) * 30, vz: 30 + Math.random() * 50, life: 0.6, rot: Math.random() * 6 })
     if (k === 'land') for (let i = 0; i < 8; i++) this.fx.push({ k: 'dust', x, y, z: -THICK, vx: (Math.random() - 0.5) * 90, vy: (Math.random() - 0.5) * 50, vz: 15 + Math.random() * 25, life: 0.7, rot: 0 })
     if (k === 'tap') for (let i = 0; i < 3; i++) this.fx.push({ k: 'dust', x: x + (Math.random() - 0.5) * 20, y: y + (Math.random() - 0.5) * 8, z: 0, vx: (Math.random() - 0.5) * 30, vy: 0, vz: 8 + Math.random() * 10, life: 0.35, rot: 0 })
@@ -199,7 +202,10 @@ export class Arena {
     }
     const p = this.pt(w.x, w.y, Math.max(w.z, -THICK - 4) + lift)
     c.save(); c.translate(p[0], p[1]); c.rotate(rotOf(w) + (w.out ? w.spin : 0))
-    const Hs = drawPaperDoll(c, spr, s, tent, this.ky, false, (i === 0 ? 1 : -1) * YAW * Math.max(0, tent))
+    // 立っている間だけ、ぶつかると折り目がつぶれて V が開き、折り目が少し後ろへ下がる。つぶれは折りの3割まで（それ以上は奥の半分が真横を越えて表に回り、暗い帯がはみ出す）
+    const sq = alive && !w.fallen ? Math.min(1, ((this.squash || [0, 0])[i] || 0) + 0.2 * (this.press || 0)) : 0
+    if (sq > 0.01) c.translate(-(i === 0 ? 1 : -1) * sq * 2 * s, 0)
+    const Hs = drawPaperDoll(c, spr, s, tent, this.ky, false, (i === 0 ? 1 : -1) * YAW * Math.max(0, tent), FOLD * (1 - 0.3 * sq))
     c.restore()
     if (alive && (w.wob || 0) > 0.4 && !w.fallen) {
       const kk = Math.min(1, (w.wob - 0.4) / 0.6), tt = performance.now() / 1000
@@ -258,6 +264,7 @@ export class Arena {
     for (const f of this.fx) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vz -= 200 * dt; f.rot += dt * 8; if (f.k === 'dust' && f.z < -THICK) { f.z = -THICK; f.vz = 0 } }
     this.fx = this.fx.filter(f => f.life > 0)
     this.hop = this.hop.map(h => h * Math.pow(0.0005, dt))
+    this.squash = (this.squash || [0, 0]).map(v => v * Math.pow(0.0003, dt))
     this.shake *= Math.pow(0.0008, dt); this.dohyoWob *= Math.pow(0.0001, dt)
   }
 }
