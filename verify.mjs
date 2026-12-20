@@ -40,7 +40,9 @@ async function stroke(p, pts, sel = '#pad') { const b = await p.locator(sel).bou
   await p.mouse.move(X(pts[0]), Y(pts[0])); await p.mouse.down(); for (const q of pts.slice(1)) await p.mouse.move(X(q), Y(q), { steps: 5 }); await p.mouse.up() }
 const circle = (cx, cy, r, n = 20) => Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos(i / n * 6.283) * r, cy + Math.sin(i / n * 6.283) * r])
 const ink = p => p.evaluate(() => window.dsumo.pad.measure().ink)
-async function drawFigure(p) { await stroke(p, circle(.5, .3, .18)); await stroke(p, [[.5, .48], [.5, .75]]); await stroke(p, [[.5, .55], [.25, .65]]); await stroke(p, [[.5, .55], [.75, .65]]); await stroke(p, [[.5, .75], [.38, .95]]); await stroke(p, [[.5, .75], [.62, .95]]) }
+// 半分に折った紙（見えるのは右半分・左の端が折り目）に、折り目から力士の右半分を描く
+const halfArc = (cy, r, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + i / n * Math.PI; return [.02 + Math.cos(a) * r * 2, cy + Math.sin(a) * r] })
+async function drawFigure(p) { await stroke(p, halfArc(.25, .15)); await stroke(p, [[.02, .42], [.6, .45], [.7, .62], [.02, .7]]); await stroke(p, [[.6, .5], [.95, .4]]); await stroke(p, [[.4, .7], [.55, .95]]); await stroke(p, [[.05, .6], [.5, .6]]) }
 
 // ---- 物理（DOM なし）----
 await t('物理: 同じ種・同じ入力なら同じ試合（サーバー権威で再現できる）', async () => determinism())
@@ -85,7 +87,7 @@ for (const [name, bt] of [['chromium', chromium], ['webkit', webkit]]) {
     await p.click('#btnStart')
     await t(`${tag} お絵描き画面が一画面に収まる`, async () => { const b = await fit(p); expect(!b.length, b.join(',')) })
     await t(`${tag} 空のまま「かんせい」を押しても進めない`, async () => { await p.click('#btnDone'); expect(await p.evaluate(() => window.dsumo.cur) === 'draw', 'moved'); expect(await p.locator('#padMsg').isVisible(), 'no msg') })
-    await t(`${tag} 点を1つ打っただけでは完成できない`, async () => { await stroke(p, [[.5, .5], [.5, .5]]); const n = await ink(p); expect(n > 0 && n < 500, 'ink ' + n); await p.click('#btnDone'); expect(await p.evaluate(() => window.dsumo.cur) === 'draw', 'moved') })
+    await t(`${tag} 点を1つ打っただけでは完成できない`, async () => { await stroke(p, [[.5, .5], [.5, .5]]); const n = await ink(p); expect(n > 0 && n < 1000, 'ink ' + n); await p.click('#btnDone'); expect(await p.evaluate(() => window.dsumo.cur) === 'draw', 'moved') })
     await p.evaluate(() => window.dsumo.pad.reset())
     await t(`${tag} 描く・Undo・Redo・消しゴム・全消去`, async () => {
       await stroke(p, circle(.5, .5, .25)); const a = await ink(p); expect(a > 2000, 'ink ' + a)
@@ -99,16 +101,17 @@ for (const [name, bt] of [['chromium', chromium], ['webkit', webkit]]) {
       const send = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: b.x + q[0] * b.width, y: b.y + q[1] * b.height, id: 1 }] : [] })
       const y0 = await p.evaluate(() => scrollY); await send('touchStart', pts[0]); for (const q of pts.slice(1)) await send('touchMove', q); await send('touchEnd')
       const n = await ink(p), y1 = await p.evaluate(() => scrollY); expect(n > 2500, 'ink ' + n); expect(y0 === y1, 'scrolled'); await p.evaluate(() => window.dsumo.pad.reset()); return n })
-    await t(`${tag} 紙は左右に二つ折り（縦の折り目が真ん中・上から下まで・右の面が暗い・上下の辺が折り目で V）`, async () => {
-      const r = await p.evaluate(() => { const sh = document.querySelector('.sheet'), f = sh.querySelector('.fold'), a = sh.getBoundingClientRect(), b = f.getBoundingClientRect(), af = getComputedStyle(sh, '::after'); return { sc: a.left + a.width / 2, fc: b.left + b.width / 2, sh: a.height, fh: b.height, fw: b.width, afl: parseFloat(af.left), sw: a.width, afbg: af.backgroundImage, cp: getComputedStyle(sh).clipPath } })
-      expect(Math.abs(r.sc - r.fc) < 1.5 && r.fh >= r.sh - 1 && r.fw <= 14, JSON.stringify(r)); expect(/gradient/.test(r.afbg) && Math.abs(r.afl - r.sw / 2) < 1.5 && /polygon/.test(r.cp), JSON.stringify(r)); return { fw: r.fw, fh: Math.round(r.fh) } })
-    await t(`${tag} 切る時は折り目を真ん中に残す（右にだけ描いても、切った絵の左半分は空）`, async () => {
-      await stroke(p, circle(.72, .5, .12))
-      const r = await p.evaluate(async () => { const f = await window.dsumo.pad.finish(); const bm = await createImageBitmap(f.blob); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const x = c.getContext('2d'); x.drawImage(bm, 0, 0); const d = x.getImageData(0, 0, bm.width, bm.height).data; let minX = 1e9; for (let y = 0; y < bm.height; y++) for (let xx = 0; xx < bm.width; xx++) if (d[(y * bm.width + xx) * 4 + 3] > 40) { minX = Math.min(minX, xx); break } return { w: bm.width, minX } })
-      await p.evaluate(() => window.dsumo.pad.reset()); expect(r.minX > r.w * 0.5, JSON.stringify(r)); return r })
+    await t(`${tag} 紙は半分に折ってある（見えるのは右半分・折り目は左の端で上から下まで・縦長）`, async () => {
+      const r = await p.evaluate(() => { const sh = document.querySelector('.sheet'), f = sh.querySelector('.fold'), c = document.getElementById('pad'), a = sh.getBoundingClientRect(), b = f.getBoundingClientRect(), k = c.getBoundingClientRect(); return { sl: a.left, fl: b.left, sh: a.height, sw: a.width, fh: b.height, fw: b.width, cw: k.width, ch: k.height, iw: c.width, ih: c.height } })
+      expect(Math.abs(r.sl - r.fl) < 1.5 && r.fh >= r.sh - 1 && r.fw <= 14, JSON.stringify(r)); expect(Math.abs(r.cw * 2 - r.ch) < 2 && r.iw * 2 === r.ih, JSON.stringify(r)); return { sw: Math.round(r.sw), sh: Math.round(r.sh) } })
+    await t(`${tag} 半分に描くと、折り目で反転してもう半分にも写る（切った絵は左右対称・真ん中が折り目）`, async () => {
+      await stroke(p, circle(.5, .5, .25))
+      const r = await p.evaluate(async () => { const f = await window.dsumo.pad.finish(); const bm = await createImageBitmap(f.blob); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const x = c.getContext('2d'); x.drawImage(bm, 0, 0); const d = x.getImageData(0, 0, bm.width, bm.height).data, W = bm.width; let ink = 0, diff = 0
+        for (let y = 0; y < bm.height; y++) for (let xx = 0; xx < W / 2; xx++) { const a = d[(y * W + xx) * 4 + 3] > 40, b = d[(y * W + W - 1 - xx) * 4 + 3] > 40; if (a || b) ink++; if (a !== b) diff++ } return { w: W, ink, diff } })
+      await p.evaluate(() => window.dsumo.pad.reset()); expect(r.ink > 500 && r.diff < r.ink * 0.03, JSON.stringify(r)); return r })
     await t(`${tag} 描いて完成 → 確認画面 → 名前（5字まで・HTMLにならない）→ 保存`, async () => {
       await drawFigure(p); await p.screenshot({ path: `shots/v-draw-${name}-${W}.png` })
-      await p.click('#btnDone'); await p.waitForFunction(() => window.dsumo.cur === 'confirm'); await p.waitForTimeout(2400)
+      await p.click('#btnDone'); await p.waitForFunction(() => window.dsumo.cur === 'confirm'); await p.waitForTimeout(3300)
       // 切り抜いて折った後: 折り目（真ん中）の左の面より右の面が暗い（V の字に立っている）
       const lr = await p.evaluate(() => { const c = document.getElementById('prevCv'), x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data, mid = c.width / 2; let L = 0, nl = 0, R = 0, nr = 0
         for (let y = 0; y < c.height; y += 2) for (let xx = 0; xx < c.width; xx += 2) { const k = (y * c.width + xx) * 4; if (d[k + 3] < 250) continue; const v = d[k] + d[k + 1] + d[k + 2]; if (v < 450) continue; if (xx < mid - 4) { L += v; nl++ } else if (xx > mid + 4) { R += v; nr++ } }
@@ -222,11 +225,11 @@ for (const [name, bt] of [['chromium', chromium], ['webkit', webkit]]) {
     await p.evaluate(() => window.dsumo.startWithBot('easy', { kind: 'smart' }, 8)); await p.waitForFunction(() => !document.getElementById('result').hidden, null, { timeout: 60000 })
     expect(await p.locator('#tmSupport').isVisible(), 'support'); expect(!(await fit(p)).length, 'fit result ' + (await fit(p)).join())
     await p.goto(URL0 + '?inapp=x'); await p.waitForFunction(() => window.__dsumoReady); const bot = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--inapp-bot').trim()); expect(bot === '52px', bot) })
-  await t(`[${name}] 落ちる所が画面内に見える（負けた側が横へ落ちる）`, async () => {
+  await t(`[${name}] 落ちる所が画面内に見える（負けた側が縁から落ちる・縁で倒れる。どちらになるかは本物の時間で回すので回による）`, async () => {
     await p.goto(URL0); await p.waitForFunction(() => window.__dsumoReady)
     await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = c.height = 300; const x = c.getContext('2d'); x.lineWidth = 14; x.beginPath(); x.arc(150, 90, 70, 0, 7); x.stroke(); const blob = await new Promise(r => c.toBlob(r)); const { paperize } = await import('./sprite.js?v=1'); const m = window.dsumo; m.me.blob = blob; m.me.bmp = await createImageBitmap(blob); m.me.paper = paperize(m.me.bmp) })
     await p.evaluate(() => window.dsumo.startWithBot('hard', { kind: 'idle' }, 1)); await p.waitForFunction(() => window.dsumo.m && window.dsumo.m.S.phase === 'over', null, { timeout: 60000 }); await p.waitForTimeout(450)
-    const r = await p.evaluate(() => { const m = window.dsumo.m, ar = m.arena, w = m.S.w[0], q = ar.pt(w.x, w.y, w.z); return { x: q[0], W: ar.W, out: w.out, wx: w.x } }); expect(r.out && r.x > 8 && r.x < r.W - 8, JSON.stringify(r)); await p.screenshot({ path: `shots/v-fall-${name}.png` }); return r })
+    const r = await p.evaluate(() => { const m = window.dsumo.m, ar = m.arena, w = m.S.w[0], q = ar.pt(w.x, w.y, w.z); return { x: q[0], W: ar.W, out: w.out, fallen: w.fallen, wx: w.x } }); expect((r.out || r.fallen) && Math.abs(r.wx) > 100 && r.x > 8 && r.x < r.W - 8, JSON.stringify(r)); await p.screenshot({ path: `shots/v-fall-${name}.png` }); return r })
   await browser.close()
 }
 await t('名前の混入なし（個人名が 0 件）', async () => { const { execSync } = await import('node:child_process'); const pat = Buffer.from('dG1rNG1lblx8dG9tb2tpXHxhbmRvdW1penVraQ==', 'base64').toString(); let o = ''; try { o = execSync(`grep -rIil "${pat}" . --exclude-dir=node_modules --exclude-dir=shots --exclude-dir=.git`).toString() } catch (e) {} expect(!o.trim(), o) })

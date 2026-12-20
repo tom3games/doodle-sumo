@@ -1,10 +1,10 @@
-import { createMatch, step, P, DT } from './sim.js?v=10'
+import { createMatch, step, P, DT } from './sim.js?v=11'
 import { makeBot, botTap } from './bots.js?v=8'
-import { Pad, COLORS, WIDTHS } from './pad.js?v=8'
-import { Arena, drawPaperDoll } from './arena.js?v=10'
-import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=10'
+import { Pad, COLORS, WIDTHS } from './pad.js?v=9'
+import { Arena, drawPaperDoll, halvesOf, drawHalf } from './arena.js?v=11'
+import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=11'
 import * as store from './store.js?v=8'
-import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=8'
+import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=11'
 
 const $ = id => document.getElementById(id)
 const Snd = window.Snd
@@ -61,8 +61,9 @@ function syncTools() { $('tUndo').disabled = !pad.canUndo(); $('tRedo').disabled
 syncTools()
 function fitPad() {
   const box = $('padBox'), cs = getComputedStyle(box), w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
-  const s = Math.max(120, Math.floor(Math.min(w, h, 560))); const cv = $('pad')
-  if (cv.style.width !== s + 'px') { cv.style.width = cv.style.height = s + 'px' }
+  // 紙は半分に折ってある: 見える紙は幅 s/2・高さ s（縦長）
+  const s = Math.max(160, Math.floor(Math.min(w * 2, h, 640))); const cv = $('pad')
+  if (cv.style.height !== s + 'px') { cv.style.width = s / 2 + 'px'; cv.style.height = s + 'px' }
 }
 new ResizeObserver(() => requestAnimationFrame(fitPad)).observe($('padBox'))
 $('btnDone').onclick = async () => {
@@ -74,7 +75,7 @@ $('btnDone').onclick = async () => {
 }
 let pending = null
 // ---------- 力士の確認 ----------
-// 確認画面: 左右に二つ折りした紙（真ん中に縦の折り目）に描いた絵を、はさみで切り抜き、折り目で山折りにして V の字に立たせる。1回だけ動く
+// 確認画面: 半分に折った紙（見えるのは右半分・左の端が折り目）を、はさみで切り抜く → 紙くずが落ちる → 裏に畳まれていた左半分がパタンと開いて左右対称の力士になる → 折り目で山折りにして V の字に立つ。1回だけ動く
 function outlineOf(spr) {
   if (spr.outline) return spr.outline
   const w = spr.cv.width, h = spr.cv.height, c = document.createElement('canvas'); c.width = w; c.height = h
@@ -98,18 +99,20 @@ async function drawPreview() {
   const cutL = crx - cardW / 2 * s, cutT = -(sh.h + 0) * s, cw = cardW * s, ch = cardH * s
   const ox = -D.axis * k, oy = -(D.y1 + 1) * k, dw = spr.cv.width * k, dh = spr.cv.height * k
   // 左右に折った紙: 左の面は明るく、右の面は少し奥へ向いて暗い。真ん中に縦の折り目
+  // 折った紙（右半分だけ）。左の端が折り目で、折り目のそばは少し陰る
   const sheet = (x, L, T, w, h) => {
-    x.fillStyle = '#f4ecd9'; x.fillRect(L, T, w / 2, h)
-    const g = x.createLinearGradient(L + w / 2, 0, L + w, 0); g.addColorStop(0, '#d9cba9'); g.addColorStop(0.25, '#e6dabf'); g.addColorStop(1, '#ece2cb')
+    const g = x.createLinearGradient(L + w / 2, 0, L + w, 0); g.addColorStop(0, '#ddd0b0'); g.addColorStop(0.2, '#efe5cf'); g.addColorStop(1, '#f4ecd9')
     x.fillStyle = g; x.fillRect(L + w / 2, T, w / 2, h)
-    x.fillStyle = 'rgba(255,252,240,0.8)'; x.fillRect(L + w / 2 - 2, T, 1.5, h)
-    x.fillStyle = 'rgba(90,65,35,0.45)'; x.fillRect(L + w / 2, T, 1.5, h)
+    x.fillStyle = 'rgba(255,252,240,0.85)'; x.fillRect(L + w / 2, T, 1.5, h)
   }
+  const H2 = halvesOf(spr)
   const t0 = performance.now(), id = (drawPreview.id = (drawPreview.id || 0) + 1)
   let sCut = 0, sOpen = 0
   // 台紙を切った残り（絵の形をくり抜いた紙）。落ちていく
   const scrap = document.createElement('canvas'); scrap.width = Math.ceil(cw * dpr); scrap.height = Math.ceil(ch * dpr)
   { const x = scrap.getContext('2d'); x.scale(dpr, dpr); sheet(x, 0, 0, cw, ch); x.globalCompositeOperation = 'destination-out'; x.drawImage(spr.cv, ox - cutL, oy - cutT, dw, dh) }
+  const ease = u => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2
+  let sUnf = 0
   const tick = () => {
     if (id !== drawPreview.id || cur !== 'confirm') return
     const t = (performance.now() - t0) / 1000
@@ -118,7 +121,8 @@ async function drawPreview() {
     const g = c.createRadialGradient(fx, fy, 4, fx, fy, W * 0.42); g.addColorStop(0, 'rgba(204,159,102,0.5)'); g.addColorStop(1, 'rgba(204,159,102,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(fx, fy, W * 0.42, W * 0.42 * ky, 0, 0, 7); c.fill()
     const cutK = Math.max(0, Math.min(1, (t - 0.45) / 0.8))     // はさみが一周する
     const fall = Math.max(0, Math.min(1, (t - 1.3) / 0.45))     // 切りくずが落ちる
-    const ok = Math.max(0, Math.min(1, (t - 1.65) / 0.3)), open = ok < 1 ? Math.max(0, Math.sin(ok * Math.PI / 2) * 1.25 - 0.25 * ok * ok * ok) : 1
+    const unf = Math.max(0, Math.min(1, (t - 1.8) / 0.6))       // 裏に畳まれた左半分が開く
+    const ok = Math.max(0, Math.min(1, (t - 2.55) / 0.3)), open = ok < 1 ? Math.max(0, Math.sin(ok * Math.PI / 2) * 1.25 - 0.25 * ok * ok * ok) : 1
     // 影
     c.fillStyle = `rgba(50,30,10,${0.18 + 0.18 * open})`; c.beginPath(); c.ellipse(fx + 2, fy - 6 * ky * s * open, Math.max(sh.base, 10) * s * 1.4, (3 + 8 * open) * ky * s, 0, 0, 7); c.fill()
     c.save(); c.translate(fx, fy)
@@ -132,8 +136,15 @@ async function drawPreview() {
       }
       c.restore()
     }
-    if (fall >= 1) drawPaperDoll(c, spr, s, open, ky, true)
-    else {
+    if (ok > 0) drawPaperDoll(c, spr, s, open, ky, true)
+    else if (fall >= 1) {
+      // 左半分は折り目を軸に、裏（PI）から平ら（0）へ開く。開く間はずっと右半分より奥
+      const aL = Math.PI * (1 - ease(unf)), sd = Math.sin(aL)
+      drawHalf(c, H2, -1, aL, crx, oy, k, ky, 0.25 * sd)
+      drawHalf(c, H2, 1, 0, crx, oy, k, ky, 0)
+    } else {
+      // 折ったままの紙: 見えるのは右半分の絵だけ
+      c.save(); c.beginPath(); c.rect(crx, -H * 2, W * 2, H * 4); c.clip()
       c.drawImage(spr.cv, ox, oy, dw, dh)
       // 切り取り線: 中心から一周するように見せる
       if (cutK > 0 && cutK < 1) {
@@ -147,11 +158,13 @@ async function drawPreview() {
         for (const sg of [-1, 1]) { c.save(); c.rotate(sg * op); c.beginPath(); c.moveTo(0, 0); c.lineTo(sg * 3, -22); c.lineTo(0, -24); c.closePath(); c.fillStyle = '#c9cdd4'; c.fill(); c.stroke(); c.beginPath(); c.ellipse(sg * 6, 9, 5, 7, 0, 0, 7); c.fillStyle = '#c8332b'; c.fill(); c.restore() }
         c.restore()
       }
+      c.restore()
     }
     c.restore()
+    if (unf > 0 && !sUnf) { sUnf = 1; sfx('paper', { vol: 0.8, rate: 0.9 }) }
     if (cutK > 0 && !sCut) { sCut = 1; sfx('paper', { vol: 0.5, rate: 1.4 }) }
     if (ok > 0 && !sOpen) { sOpen = 1; sfx('paper', { vol: 0.9, rate: 1.2 }) }
-    if (t < 2.1) requestAnimationFrame(tick)
+    if (t < 3.0) requestAnimationFrame(tick)
   }
   tick()
 }

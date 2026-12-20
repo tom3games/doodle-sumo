@@ -1,7 +1,7 @@
 // 土俵と力士の描画（Canvas 2D・固定カメラ）。物理は sim.js。ここは表示だけ
 // 世界は「紙工作の国技館」: 吊り屋根・水引幕・四色の房・切り絵の観客。力士は左右に二つ折りにした紙（V の字）で立つ
-import { P, rotOf, YAW } from './sim.js?v=10'
-import { shapeOf, FOLD } from './sprite.js?v=10'
+import { P, rotOf, YAW } from './sim.js?v=11'
+import { shapeOf, FOLD } from './sprite.js?v=11'
 const THICK = 22
 const C = { clay: '#cc9f66', side: '#94693a', side2: '#7c5730', straw: '#dcb85f', strawD: '#a98534', line: '#f6efde', ink: '#1c1c22', red: '#b8312f' }
 const lerp = (a, b, t) => a + (b - a) * t
@@ -18,7 +18,7 @@ function tintC(src, color) {
   const c = document.createElement('canvas'); c.width = src.width; c.height = src.height
   const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c
 }
-function halvesOf(spr) {
+export function halvesOf(spr) {
   if (spr.halves) return spr.halves
   const w = spr.cv.width, h = spr.cv.height, xc = Math.round(w / 2)
   const cut = (src, x0, x1) => { const c = document.createElement('canvas'); c.width = Math.max(1, x1 - x0); c.height = h; c.getContext('2d').drawImage(src, -x0, 0); return c }
@@ -31,7 +31,7 @@ function halvesOf(spr) {
   return spr.halves = { xc, w, h, L: cut(spr.cv, 0, xc), R: cut(spr.cv, xc, w), dL: cut(dark, 0, xc), dR: cut(dark, xc, w), bL: cut(back, 0, xc), bR: cut(back, xc, w), cr }
 }
 // 片方の半分を、折り目（x=cx）を軸に a（0=正面・FOLD=立った時・PI=裏に畳まれた）だけ回して描く
-function drawHalf(c, H, side, a, cx, oy, k, ky, shade) {
+export function drawHalf(c, H, side, a, cx, oy, k, ky, shade) {
   const ca = Math.cos(a), sa = Math.sin(a), face = ca >= 0
   const img = side < 0 ? (face ? H.L : H.bL) : (face ? H.R : H.bR), dk = side < 0 ? H.dL : H.dR
   const pw = (side < 0 ? H.xc : H.w - H.xc) * k, ph = H.h * k
