@@ -11,6 +11,7 @@ const D = {
   sound: { ja: '音', en: 'Sound', ko: '소리' },
   lang: { ja: '言語', en: 'Language', ko: '언어' },
   back: { ja: 'もどる', en: 'Back', ko: '뒤로' },
+  foldTag: { ja: '折り目', en: 'FOLD', ko: '접힌 선' },
   drawH: { ja: '折り目から力士の半分をかこう', en: 'Draw half a wrestler from the fold', ko: '접힌 선에서 선수의 반쪽을 그려요' },
   pen: { ja: 'ペン', en: 'Pen', ko: '펜' },
   eraser: { ja: '消しゴム', en: 'Eraser', ko: '지우개' },

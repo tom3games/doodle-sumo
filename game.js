@@ -1,10 +1,10 @@
-import { createMatch, step, P, DT } from './sim.js?v=11'
+import { createMatch, step, P, DT } from './sim.js?v=14'
 import { makeBot, botTap } from './bots.js?v=8'
 import { Pad, COLORS, WIDTHS } from './pad.js?v=9'
-import { Arena, drawPaperDoll, halvesOf, drawHalf } from './arena.js?v=12'
-import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=11'
+import { Arena, drawPaperDoll, halvesOf, drawHalf } from './arena.js?v=14'
+import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=14'
 import * as store from './store.js?v=8'
-import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=12'
+import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=14'
 
 const $ = id => document.getElementById(id)
 const Snd = window.Snd
@@ -62,7 +62,7 @@ syncTools()
 function fitPad() {
   const box = $('padBox'), cs = getComputedStyle(box), w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
   // 紙は半分に折ってある: 見える紙は幅 s/2・高さ s（縦長）
-  const s = Math.max(160, Math.floor(Math.min(w * 2, h, 640))); const cv = $('pad')
+  const s = Math.max(160, Math.floor(Math.min((w - 56) * 2, h, 640))); const cv = $('pad')
   if (cv.style.height !== s + 'px') { cv.style.width = s / 2 + 'px'; cv.style.height = s + 'px' }
 }
 new ResizeObserver(() => requestAnimationFrame(fitPad)).observe($('padBox'))

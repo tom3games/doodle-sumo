@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://tom3games.com/play/doodle-sumo/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2a1d17">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <div id="loading"><svg viewBox="0 0 80 60" aria-hidden="true"><path d="M6 40h68l-4 12H10z" fill="#8f6538"/><path d="M6 40h68" stroke="#d8b25c" stroke-width="3"/><g class="ld"><path d="M28 38V12l12-5 12 5v26" fill="#f8f3e7" stroke="#25201b" stroke-width="2" stroke-linejoin="round"/><path d="M40 7v31" stroke="#c9bda4" stroke-width="1" stroke-dasharray="2 2"/><circle cx="36" cy="19" r="1.6" fill="#25201b"/><circle cx="44" cy="19" r="1.6" fill="#25201b"/><path d="M36 26q4 3 8 0" stroke="#25201b" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg><p data-i="loading">土俵をならし中</p><div id="loadBar"><i></i></div></div>
@@ -40,7 +40,7 @@
 
 <section id="draw" class="view desk" hidden>
   <header class="bar"><button class="icon-btn back" data-go="title" data-ia="back" aria-label="もどる"><svg viewBox="0 0 24 24" class="ic"><path d="M15 5l-7 7 7 7" fill="none"/></svg></button><h2 data-i="drawH">力士をえがく</h2></header>
-  <div id="padBox" class="padbox"><div class="sheet"><canvas id="pad"></canvas><i class="fold" aria-hidden="true"></i></div></div>
+  <div id="padBox" class="padbox"><div class="fpaper"><i class="under" aria-hidden="true"></i><div class="sheet"><canvas id="pad"></canvas><i class="fold" aria-hidden="true"></i></div><span class="foldtag" aria-hidden="true"><b data-i="foldTag">折り目</b><svg viewBox="0 0 12 12"><path d="M2 2l6 4-6 4z"/></svg></span></div></div>
   <div class="tray">
     <div class="tools">
       <button class="tool on" id="tPen" data-ia="pen" aria-label="ペン"><svg viewBox="0 0 24 24" class="ic"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="none"/><path d="M14 6l4 4"/></svg></button>
@@ -134,6 +134,6 @@
 </script>
 <script src="sfx.js?v=8"></script>
 <script src="support.js?v=8" data-ja="肉まん" data-en="a pork bun" data-ko="찐빵"></script>
-<script type="module" src="game.js?v=13"></script>
+<script type="module" src="game.js?v=14"></script>
 </body>
 </html>

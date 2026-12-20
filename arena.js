@@ -1,7 +1,7 @@
 // 土俵と力士の描画（Canvas 2D・固定カメラ）。物理は sim.js。ここは表示だけ
 // 世界は「紙工作の国技館」: 吊り屋根・水引幕・四色の房・切り絵の観客。力士は左右に二つ折りにした紙（V の字）で立つ
-import { P, rotOf, YAW } from './sim.js?v=11'
-import { shapeOf, FOLD } from './sprite.js?v=11'
+import { P, rotOf, YAW } from './sim.js?v=14'
+import { shapeOf, FOLD } from './sprite.js?v=14'
 const THICK = 22
 const C = { clay: '#cc9f66', side: '#94693a', side2: '#7c5730', straw: '#dcb85f', strawD: '#a98534', line: '#f6efde', ink: '#1c1c22', red: '#b8312f' }
 const lerp = (a, b, t) => a + (b - a) * t
@@ -202,10 +202,10 @@ export class Arena {
     }
     const p = this.pt(w.x, w.y, Math.max(w.z, -THICK - 4) + lift)
     c.save(); c.translate(p[0], p[1]); c.rotate(rotOf(w) + (w.out ? w.spin : 0))
-    // 立っている間だけ、ぶつかると折り目がつぶれて V が開き、折り目が少し後ろへ下がる。つぶれは折りの3割まで（それ以上は奥の半分が真横を越えて表に回り、暗い帯がはみ出す）
+    // 山折りの折り目は外（背中側）・V の開いた側を相手へ（12-20 夕 本人）。立っている間だけ、ぶつかると相手側の紙の端が押されて V が少し閉じ、体が少し後ろへ下がる
     const sq = alive && !w.fallen ? Math.min(1, ((this.squash || [0, 0])[i] || 0) + 0.2 * (this.press || 0)) : 0
     if (sq > 0.01) c.translate(-(i === 0 ? 1 : -1) * sq * 2 * s, 0)
-    const Hs = drawPaperDoll(c, spr, s, tent, this.ky, false, (i === 0 ? 1 : -1) * YAW * Math.max(0, tent), FOLD * (1 - 0.3 * sq))
+    const Hs = drawPaperDoll(c, spr, s, tent, this.ky, false, (i === 0 ? -1 : 1) * YAW * Math.max(0, tent), FOLD * (1 + 0.3 * sq))
     c.restore()
     if (alive && (w.wob || 0) > 0.4 && !w.fallen) {
       const kk = Math.min(1, (w.wob - 0.4) / 0.6), tt = performance.now() / 1000

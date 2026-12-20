@@ -2,9 +2,9 @@
 // 固定 60Hz。入力は「この tick に押した人」の配列だけ。乱数は state に持つ（同じ種・同じ入力なら同じ試合）
 export const DT = 1 / 60
 // 紙の V の字: 左右の半分が奥へ傾く角度（FOLD）と、2体が相手のほうへ体をひねる角度（YAW）。見た目（arena.js）と当たり判定で共通
-// 紙相撲と同じく、山折りの折り目（胸の真ん中）を相手へ向け、谷の側（V の開いた側）は外へ向く。YAW は 90 度より少し小さく、こちらに半分の絵が見える
+// 12-20 本人「山折りが外側になるように」: 山折りの折り目（胸の真ん中）は外（背中側）へ、谷の側（V の開いた側）を相手へ向ける。YAW は 90 度より少し小さく、こちらに半分の絵が見える
 export const FOLD = 0.62, YAW = 1.15
-// 相手側に出る幅: 相手側の半分は折り目より後ろへ回り込むので、ほぼ折り目まで（紙の厚みのぶんだけ残す）。背中側の半分は手前に開いて見える
+// 外側（背中側）に出る幅: 背中側の半分は折り目より前へ回り込むので、ほぼ折り目まで（紙の厚みのぶんだけ残す）。相手側の半分は手前に開いて見える
 const FRONT = Math.max(0.06, Math.cos(FOLD + YAW)) / Math.cos(FOLD), BACK = Math.cos(FOLD - YAW) / Math.cos(FOLD)
 export const P = {
   R: 130,            // 土俵の半径（12-19 本人「ステージ狭い」で 100→130）
@@ -44,7 +44,7 @@ export function tipOf(sh) { return clamp(0.35 + 0.9 * sh.base / sh.cg * 1.15, 0.
 export function footOf(sh) { return clamp(sh.base, 10, 30) }
 // 見た目と当たり判定で共通の、紙の傾き（画面の上で時計回りが正）
 export function rotOf(w) { const c0 = Math.cos(w.yaw), c = w.fallen ? (c0 >= 0 ? 1 : -1) : c0; return w.lean * 0.78 * c + (!w.out && !w.fallen ? (c >= 0 ? 1 : -1) * Math.sin(w.wobPh || 0) * Math.min(1, w.wob || 0) * 0.3 : 0) }
-const BH = 3, NB = 44, RD = 10, HCK = 0.86
+const BH = 3, NB = 44, RD = 10, HCK = 1.1
 // 相手のいる側（sgn=+1 なら右）へ、高さごとに紙がどこまで出ているか
 function reach(w, sh, sgn) {
   const th = rotOf(w), c = Math.cos(th), s = Math.sin(th), out = new Array(NB).fill(-1e9), n = sh.prof.length, dh = sh.h / n
@@ -68,7 +68,7 @@ export function contact(S) {
   const penX = best - Math.abs(dx); if (penX <= 0) return null
   let hs = 0, hn = 0
   for (let k = 0; k < NB; k++) if (Ea[k] > -1e8 && Eb[k] > -1e8 && Ea[k] + Eb[k] >= best - 1.5) { hs += (k + 0.5) * BH; hn++ }
-  // 折り目どうしは上から下まで一度に当たるので、当たった帯の真ん中より少し下を押す所にする。12-20 折り目を相手へ向けた時、てこが重心の1.5倍になって倒れで決まる試合が7割に増えた。0.86 で前の3割台に戻る
+  // 折り目どうしは上から下まで一度に当たるので、当たった帯の真ん中より少し下を押す所にする。12-20 折り目を相手へ向けた時、てこが重心の1.5倍になって倒れで決まる試合が7割に増えた。0.86 で前の3割台に戻る。12-20 夕 V の開いた側（絵の輪郭）を相手へ向け直したら倒れが2割前後に減ったので 1.1（初心者の bot の倒れ 34〜40%＝前と同じ）
   const hc = hs / hn * HCK
   if (penX <= penY) return { ov: penX, nx: sg, ny: 0, hc }
   return { ov: penY, nx: 0, ny: dy >= 0 ? 1 : -1, hc }
@@ -92,8 +92,8 @@ export function makeWrestler(i, sx = i === 0 ? -P.startX : P.startX) {
 // shapes: [左の力士の形, 右の力士の形]（sprite.js の shapeOf。物理に使う h・cg・base・mass・prof だけ見る）
 export function createMatch(seed = 1, shapes) {
   const sh = [0, 1].map(i => { const s = shapes && shapes[i]; const b = s ? { h: s.h, cg: s.cg, base: s.base, mass: s.mass, prof: s.prof } : DEFAULT_SHAPE
-    // 相手のほうへ YAW だけひねるので、相手側の半分は細く、背中側の半分は広く見える。判定の左右の端も同じだけ変える
-    const fr = i === 0 ? [BACK, FRONT] : [FRONT, BACK]
+    // 折り目を外へ YAW だけひねるので、相手側の半分は広く、背中側の半分は細く見える。判定の左右の端も同じだけ変える
+    const fr = i === 0 ? [FRONT, BACK] : [BACK, FRONT]
     return { ...b, prof: b.prof.map(p => p ? [+(p[0] * fr[0]).toFixed(2), +(p[1] * fr[1]).toFixed(2)] : null) } })
   // 腕の長い絵どうしでも、始まりは少し離れて向かい合う
   const ext = sh.map((s, i) => Math.max(...s.prof.map(p => p ? p[i === 0 ? 1 : 0] : 0)))
