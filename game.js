@@ -4,7 +4,7 @@ import { Pad, COLORS, WIDTHS } from './pad.js?v=9'
 import { Arena, drawPaperDoll, halvesOf, drawHalf } from './arena.js?v=12'
 import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=11'
 import * as store from './store.js?v=8'
-import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=11'
+import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=12'
 
 const $ = id => document.getElementById(id)
 const Snd = window.Snd

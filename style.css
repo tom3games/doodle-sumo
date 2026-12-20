@@ -99,9 +99,10 @@ input{-webkit-user-select:text;user-select:text}
 .stars i{width:12px;height:12px;border-radius:50%;border:2px solid var(--sumi);display:block}
 .stars i.on{background:var(--sumi)}
 .card.off{font:inherit;color:var(--kinari);text-align:left;cursor:pointer;width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:2px dashed rgba(239,229,207,.45);border-radius:4px;background:rgba(0,0,0,.18)}
-.card.off h3{margin:0;flex:1;font:900 19px/1.1 var(--serif);letter-spacing:.08em}
+.card.off .ctx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.card.off h3{margin:0;font:900 19px/1.1 var(--serif);letter-spacing:.04em;white-space:nowrap}
 .card.off .pair{width:40px;height:24px;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none;opacity:.8}
-.card.off .soon{margin:0;padding:6px 10px;background:var(--kinari);color:var(--sumi);font:800 12px/1 var(--sans);letter-spacing:.05em;transform:rotate(4deg);border-radius:2px}
+.card.off .soon{margin:0;padding:6px 10px;background:var(--kinari);color:var(--sumi);font:800 12px/1 var(--sans);letter-spacing:.05em;transform:rotate(-2deg);border-radius:2px}
 
 /* 対戦 */
 #battle{background:var(--hall)}
