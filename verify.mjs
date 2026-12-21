@@ -135,11 +135,13 @@ for (const [name, bt] of [['chromium', chromium], ['webkit', webkit]]) {
     await t(`${tag} 開始前のトントンは無効`, async () => { const dis = await p.locator('#btnTap').isDisabled(); expect(dis, 'enabled before start'); const t0 = await p.evaluate(() => window.dsumo.m.S.w[0].taps); await p.touchscreen.tap(W / 2, H - 60); await p.touchscreen.tap(W / 2, H - 60); expect(await p.evaluate(() => window.dsumo.m.S.w[0].taps) === t0, 'tapped') })
     await p.waitForFunction(() => window.dsumo.m && window.dsumo.m.phase === 'run', null, { timeout: 8000 })
     await t(`${tag} 本物の指のトントンが全部入力になる（5回/秒で20回）・力士が動く`, async () => {
-      const p0 = await p.evaluate(() => ({ t: window.dsumo.m.S.w[0].taps, x: window.dsumo.m.S.w[0].x }))
-      for (let i = 0; i < 20; i++) { await p.touchscreen.tap(W / 2, H - 70); await p.waitForTimeout(200) }
+      const p0 = await p.evaluate(() => ({ t: window.dsumo.m.S.w[0].taps, x: window.dsumo.m.S.w[0].x, y: window.dsumo.m.S.w[0].y || 0 }))
+      // 2026-12-21 押し合いで最後の位置が元に戻ると落ちていたので、途中の一番動いた距離で見る
+      let far = 0
+      for (let i = 0; i < 20; i++) { await p.touchscreen.tap(W / 2, H - 70); await p.waitForTimeout(200); const q = await p.evaluate(() => { const w = window.dsumo.m.S.w[0]; return [w.x, w.y || 0] }); far = Math.max(far, Math.hypot(q[0] - p0.x, q[1] - (p0.y || 0))) }
       await p.waitForTimeout(150)
       const p1 = await p.evaluate(() => ({ t: window.dsumo.m.S.w[0].taps, x: window.dsumo.m.S.w[0].x, lean: window.dsumo.m.S.w[0].lean, fx: window.dsumo.m.arena.fx.length }))
-      const got = p1.t - p0.t; expect(got >= 18, 'taps got ' + got + '/20'); expect(Math.abs(p1.x - p0.x) > 1, 'no move'); return { got, dx: +(p1.x - p0.x).toFixed(1) } })
+      const got = p1.t - p0.t; expect(got >= 18, 'taps got ' + got + '/20'); expect(far > 1, 'no move ' + far.toFixed(2)); return { got, far: +far.toFixed(1) } })
     await t(`${tag} 左右に向かい合う（2体と土俵全体が画面内・重ならず・名前札とトンボタンの位置が左右対称）`, async () => {
       const r = await p.evaluate(() => { const m = window.dsumo.m, ar = m.arena, S = m.S; const a = ar.pt(S.w[0].x, S.w[0].y), b = ar.pt(S.w[1].x, S.w[1].y); const rc = document.getElementById('arena').getBoundingClientRect(), tb = document.getElementById('btnTap').getBoundingClientRect()
         return { R: S.R, W: ar.W, H: ar.H, ax: a[0], bx: b[0], ay: a[1], by: b[1], s: ar.s, cx: ar.cx, cy: ar.cy, ky: ar.ky, tapC: tb.left + tb.width / 2, vw: innerWidth, rcb: rc.bottom, tbt: tb.top } })
