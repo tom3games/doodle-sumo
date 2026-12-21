@@ -10,3 +10,8 @@
 - snd/paper3.mp3: 100 CC0 SFX / rubberduck / CC0
 - snd/win.mp3: 85 Short music jingles / Kenney / CC0
 - snd/lose.mp3: 85 Short music jingles / Kenney / CC0
+- snd/bgm_taiko.mp3: Sumo-Ichibandaiko.ogg（大相撲の一番太鼓・2022年 秋巡業 千葉場所の実演）/ RuinDig (Yuki Uchida) / CC0 / https://commons.wikimedia.org/wiki/File:Sumo-Ichibandaiko.ogg（20秒を切り出しループ）
+- snd/hane.mp3: Sumo-Hanedaiko.ogg（大相撲の跳ね太鼓）/ RuinDig (Yuki Uchida) / CC0 / https://commons.wikimedia.org/wiki/File:Sumo-Hanedaiko.ogg（6.5秒を切り出し）
+- snd/taku.mp3: Claves.ogg（拍子木の代わりのクラベス1打）/ Wikipedia-ce / Public domain / https://commons.wikimedia.org/wiki/File:Claves.ogg
+- snd/cheer.mp3: Applause in a large hall or church / eXpl0it3r (OpenGameArt) / CC0（頭の5.5秒）
+- snd/v_hakkeyoi.mp3・snd/v_nokotta.mp3: VOICEVOX:青山龍星（行司の掛け声。art/make-voice.mjs で高さを手で付けた）。遊び方の画面の下に表記

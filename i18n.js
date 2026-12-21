@@ -40,6 +40,7 @@ const D = {
   how2: { ja: 'ボタンをトントン。速いほど強く押せる。でも速すぎると体勢が崩れて自分が倒れる。名札の下の点が減ったら少し緩める', en: 'Tap the button. Faster taps push harder, but too fast and you lose balance and fall. When the dots under your name drop, ease off', ko: '버튼을 통통 눌러요. 빠를수록 세게 밀지만 너무 빠르면 중심이 무너져 내가 넘어져요. 이름 아래 점이 줄면 조금 늦춰요' },
   how3: { ja: '相手を土俵の外へ出すか、倒せば勝ち。倒れたら起き上がれない', en: 'Push your rival out of the ring or knock them down to win. Once down, no getting up', ko: '상대를 씨름판 밖으로 밀어내거나 넘어뜨리면 승리. 넘어지면 못 일어나요' },
   howOk: { ja: 'わかった', en: 'Got it', ko: '알겠어요' },
+  cred: { ja: 'VOICEVOX:青山龍星', en: 'VOICEVOX: Aoyama Ryusei', ko: 'VOICEVOX: Aoyama Ryusei' },
   nobody: { ja: 'ななし', en: 'Anon', ko: '무명' },
   padNone: { ja: '先に絵を描いてね', en: 'Draw something first', ko: '먼저 그림을 그려 주세요' },
   padBig: { ja: '絵が大きすぎるよ。もう少しシンプルに', en: 'Too detailed. Keep it simpler', ko: '그림이 너무 커요. 조금 단순하게' },

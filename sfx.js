@@ -65,7 +65,7 @@ const Snd = {
     s.buffer = buf; const j = o.jitter == null ? 0.05 : o.jitter; s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * j)
     g.gain.value = o.vol == null ? 1 : o.vol
     s.connect(g); const d = o.dest === 'muf' ? this.muf : this.sfxBus; g.connect(d); if (o.room) { const rg = c.createGain(); rg.gain.value = o.room; g.connect(rg); rg.connect(this.room) }
-    s.start(t, o.offset || 0); return s
+    s.start(t, o.offset || 0); s._g = g; return s
   },
   loop(slot, url, vol = 0.3, fade = 0.6) {
     const old = this.loops[slot]; this.loops[slot] = url ? { url, vol } : null
@@ -75,11 +75,13 @@ const Snd = {
     const start = () => {
       const buf = this.bufs[url]; if (!buf || buf === 'loading') return setTimeout(start, 120)
       if (this.away || !this.loops[slot] || this.loops[slot].url !== url || this.loops[slot].node) return
-      const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = true; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.linearRampToValueAtTime(vol, c.currentTime + fade)
-      s.connect(g); g.connect(this.bed); s.start(); this.loops[slot] = { url, vol, node: s, g }; this.played['loop:' + slot] = (this.played['loop:' + slot] || 0) + 1
+      const v = this.loops[slot].vol, s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = true; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.linearRampToValueAtTime(Math.max(0.0001, v), c.currentTime + fade)
+      s.connect(g); g.connect(this.bed); s.start(); this.loops[slot] = { url, vol: v, node: s, g }; this.played['loop:' + slot] = (this.played['loop:' + slot] || 0) + 1
     }
     if (!this.bufs[url]) this.load(); start()
   },
+  // ループの音量だけ変える（鳴らし直さない）。離れている間は覚えるだけ
+  vol(slot, v, fade = 0.4) { const l = this.loops[slot]; if (!l) return; l.vol = v; if (!l.node || !this.ctx) return; const g = l.g.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(Math.max(0.0001, v), t + fade) },
   duck(to = 0.4, sec = 1) { if (!this.ctx) return; const g = this.bed.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + 0.08); g.linearRampToValueAtTime(1, t + sec) },
   level() { if (!this.an) return 0; const d = new Float32Array(this.an.fftSize); this.an.getFloatTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); return m },
 }

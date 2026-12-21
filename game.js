@@ -4,14 +4,22 @@ import { Pad, COLORS, WIDTHS } from './pad.js?v=9'
 import { Arena, drawPaperDoll, halvesOf, drawHalf } from './arena.js?v=14'
 import { paperize, makeDoodle, DOODLES, shapeOf } from './sprite.js?v=14'
 import * as store from './store.js?v=8'
-import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=14'
+import { t, lang, setLang, apply as applyLang, onLang } from './i18n.js?v=15'
 
 const $ = id => document.getElementById(id)
 const Snd = window.Snd
 Snd.def({
   tap: ['snd/tap1.mp3', 'snd/tap2.mp3', 'snd/tap3.mp3'], bump: ['snd/bump1.mp3', 'snd/bump2.mp3'], fall: ['snd/fall1.mp3', 'snd/fall2.mp3'],
-  paper: ['snd/paper1.mp3', 'snd/paper2.mp3', 'snd/paper3.mp3'], win: 'snd/win.mp3', lose: 'snd/lose.mp3',
+  paper: ['snd/paper1.mp3', 'snd/paper2.mp3', 'snd/paper3.mp3'],
+  taku: 'snd/taku.mp3', hane: 'snd/hane.mp3', cheer: 'snd/cheer.mp3', hakkeyoi: 'snd/v_hakkeyoi.mp3', nokotta: 'snd/v_nokotta.mp3',
 })
+// BGM は大相撲の一番太鼓（実演の録音）。画面ごとに音量だけ変える。決まった瞬間は消して、拍子木と歓声・跳ね太鼓を聞かせる
+const BGM = 'snd/bgm_taiko.mp3', BGV = { title: 0.3, draw: 0.14, confirm: 0.26, mode: 0.26, battle: 0.12 }
+function bgm(v = BGV[cur]) { if (!Snd.ctx) return; if (!Snd.loops.bgm) Snd.loop('bgm', BGM, v, 1.2); else Snd.vol('bgm', v, 0.6) }
+function sndOn() { Snd.init(); bgm() }
+let haneS = null
+function stopHane() { const h = haneS; haneS = null; if (!h || !Snd.ctx) return; try { const t = Snd.ctx.currentTime; h._g.gain.cancelScheduledValues(t); h._g.gain.setValueAtTime(h._g.gain.value, t); h._g.gain.linearRampToValueAtTime(0.0001, t + 0.4); h.stop(t + 0.45) } catch (e) {} }
+for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (!Snd.ctx) sndOn() }, { once: true, capture: true })
 Snd.muted = !!store.pref.get('mute', false)
 let lastSfx = {}
 function sfx(name, o = {}) { const t = performance.now(), gap = o.gap || 0; if (gap && lastSfx[name] && t - lastSfx[name] < gap) return; lastSfx[name] = t; Snd.play(name, o) }
@@ -36,6 +44,7 @@ function show(id) {
   if (id === 'confirm') requestAnimationFrame(drawPreview)
   if (id === 'title') startDemo(); else stopDemo()
   if (id !== 'battle') stopBattle()
+  stopHane(); bgm()
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go) })
 
@@ -186,31 +195,39 @@ function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Ma
 const doodleCache = {}
 function doodleSprite(id) { return doodleCache[id] || (doodleCache[id] = paperize(makeDoodle(id))) }
 
+const END_WAIT = 2.2   // 決まってから結果を出すまでの秒（余韻）
 class Match {
   constructor(arena, o) {
     this.arena = arena; this.o = o; this.seed = (Math.random() * 1e9) | 0; this.S = createMatch(this.seed, [o.spriteA && shapeOf(o.spriteA), o.spriteB && shapeOf(o.spriteB)]); this.prev = snap(this.S)
     this.R = mulberry(this.seed ^ 0x5bd1e995); this.acc = 0; this.t = 0; this.q = 0
     this.bots = [o.botA ? makeBot(o.botA.kind, o.botA.rate) : null, makeBot(o.botB.kind, o.botB.rate)]
     arena.setWrestlers(o.spriteA, o.spriteB, o.names); arena.drop = [60, 60]; arena.open = o.autoStart ? [1, 1] : [0, 0]
-    this.phase = o.autoStart ? 'run' : 'intro'; this.pt = 0; this.countShown = -1; this.speed = 1; this.paused = false; this.endT = 0; this.landed = [0, 0]; this.firstTap = false
+    this.phase = o.autoStart ? 'run' : 'intro'; this.pt = 0; this.slow = 1; this.endR = 0; this.pressT = 0; this.nk = 0; this.nkT = 0; this.countShown = -1; this.speed = 1; this.paused = false; this.endT = 0; this.landed = [0, 0]; this.firstTap = false
   }
   tapMe() { if (this.phase === 'run') this.q = Math.min(2, this.q + 1) }
   setPhase(p) { this.phase = p; this.pt = 0; this.o.onPhase && this.o.onPhase(p) }
   frame(dtReal) {
     if (this.paused) return
-    let dt = Math.min(0.1, dtReal) * this.speed; this.t += dt
+    // 決まった瞬間の間: 0.12秒止め → 0.3倍のスロー → 0.9〜1.4秒で元の速さへ（勝負の一回だけ。CPU 同士のデモはしない）
+    if (this.phase === 'end' && !this.o.silent) { const r = this.endR; this.slow = r < 0.12 ? 0 : r < 0.9 ? 0.3 : Math.min(1, 0.3 + (r - 0.9) / 0.5 * 0.7) }
+    let dt = Math.min(0.1, dtReal) * this.speed * this.slow; this.t += dt
     this.arena.update(dtReal)
     this.pt += dt
     if (this.phase === 'intro') { // 登場: 閉じたままの紙が土俵に落ち（〜0.7秒）、着いたらパカッと開いて立つ（〜1.1秒）
       const k = Math.min(1, this.pt / 0.7); this.arena.drop = [60 * (1 - k) * (1 - k), 60 * (1 - k) * (1 - k)]
       const ok = Math.max(0, Math.min(1, (this.pt - 0.72) / 0.3)), op = ok < 1 ? Math.sin(ok * Math.PI / 2) * 1.25 - 0.25 * ok * ok * ok : 1
       this.arena.open = [Math.max(0, op), Math.max(0, op)]
-      if (this.pt > 0.1 && !this.sIntro) { this.sIntro = 1; sfx('paper', { vol: 0.6 }) }
-      if (this.pt > 0.72 && this.sIntro === 1) { this.sIntro = 2; this.arena.dohyoWob = 1.4; sfx('paper', { vol: 0.9, rate: 1.3 }) }
+      if (this.pt > 0.1 && !this.sIntro) { this.sIntro = 1; if (!this.o.silent) sfx('paper', { vol: 0.6 }) }
+      if (this.pt > 0.72 && this.sIntro === 1) { this.sIntro = 2; this.arena.dohyoWob = 1.4; if (!this.o.silent) sfx('paper', { vol: 0.9, rate: 1.3 }) }
       if (this.pt >= 1.2) { this.arena.drop = [0, 0]; this.arena.open = [1, 1]; this.setPhase('count') }
     } else if (this.phase === 'count') {
       const n = 3 - Math.floor(this.pt); if (n !== this.countShown && n >= 1) { this.countShown = n; this.o.onCount && this.o.onCount(String(n)) }
-      if (this.pt >= 3) { this.o.onCount && this.o.onCount(t('go3')); this.setPhase('run'); sfx('tap', { vol: 0.9, rate: 0.8 }) }
+      // 柝（チョン）→ 行司「はっけよーい」→ 立ち合いで「のこった」
+      if (!this.o.silent) {
+        if (this.pt > 0.05 && !this.sTaku) { this.sTaku = 1; sfx('taku', { vol: 0.85, jitter: 0.02, room: 0.5 }) }
+        if (this.pt > 1.25 && !this.sHk) { this.sHk = 1; sfx('hakkeyoi', { vol: 0.75, jitter: 0, room: 0.25 }) }
+      }
+      if (this.pt >= 3) { this.o.onCount && this.o.onCount(t('go3')); this.setPhase('run'); if (!this.o.silent) { sfx('nokotta', { vol: 0.75, jitter: 0, room: 0.25 }); this.nkT = this.t } }
     }
     this.acc += dt
     const live = this.phase === 'run' || this.phase === 'end'
@@ -228,8 +245,17 @@ class Match {
       this.events()
     }
     this.alpha = this.acc / DT
-    if (this.phase === 'run' && this.S.phase === 'over') { this.setPhase('end'); this.endT = 0 }
-    if (this.phase === 'end') { this.endT += dt; if (this.endT > 1.7 && !this.ended) { this.ended = true; this.o.onEnd && this.o.onEnd(this.S) } }
+    // 押し合いが続いたら行司がもう一度「のこった」（1番に2回まで・3秒あける）
+    if (this.phase === 'run' && !this.o.silent) { this.pressT = this.S.touch ? this.pressT + dt : 0; if (this.pressT > 0.9 && this.nk < 2 && this.t - this.nkT > 3) { this.nk++; this.nkT = this.t; this.pressT = 0; sfx('nokotta', { vol: 0.6, jitter: 0.03, room: 0.25 }) } }
+    if (this.phase === 'run' && this.S.phase === 'over') { this.setPhase('end'); this.endR = 0; this.sEnd = 0; if (!this.o.silent) Snd.vol('bgm', 0, 0.25) }
+    if (this.phase === 'end') {
+      const r = this.endR += Math.min(0.1, dtReal) * Math.max(1, this.speed)
+      if (!this.o.silent) {
+        if (r > 0.12 && this.sEnd < 1) { this.sEnd = 1; sfx('taku', { vol: 1, jitter: 0, room: 0.7 }) }
+        if (r > 0.45 && this.sEnd < 2) { this.sEnd = 2; sfx('cheer', { vol: this.S.winner === 0 ? 0.7 : 0.45, jitter: 0.02 }) }
+      }
+      if (r > END_WAIT && !this.ended) { this.ended = true; this.o.onEnd && this.o.onEnd(this.S) }
+    }
   }
   events() {
     const S = this.S, ar = this.arena
@@ -310,7 +336,9 @@ function showResult(S) {
   // 決まり手: 土俵の外＝押し出し・倒れた＝突き倒し（叩きすぎで自分から倒れたら、それと分かる言葉）
   const L = S.w[1 - S.winner], km = S.how === 'down' ? (L && L.fallBy === 'wob' ? 'kSelf' : 'kDown') : 'kOut'
   lastRes.km = km; $('rtime').textContent = t(km) + '　' + t('bout', lastRes.sec)
-  $('result').hidden = false; $('btnTap').style.visibility = 'hidden'; sfx(win ? 'win' : 'lose', { vol: 0.8 })
+  $('result').hidden = false; $('btnTap').style.visibility = 'hidden'
+  stopHane(); haneS = Snd.play('hane', win ? { vol: 0.85, jitter: 0 } : { vol: 0.6, rate: 0.94, jitter: 0 })
+  { const m = battleM; setTimeout(() => { if (battleM === m && cur === 'battle') Snd.vol('bgm', 0.18, 2.5) }, 5200) }
 }
 $('btnPost').onclick = () => {
   if (!lastRes) return
@@ -336,11 +364,11 @@ window.addEventListener('keydown', e => { if (cur === 'battle' && (e.code === 'S
 window.addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') tapBtn.classList.remove('down') })
 
 // ---------- 起動 ----------
-$('btnStart').onclick = () => { Snd.init(); show(me.blob ? 'confirm' : 'draw'); if (me.blob) { pending = { blob: me.blob }; $('nameIn').value = me.name } }
-$('btnHow').onclick = () => { Snd.init(); $('how').hidden = false }
+$('btnStart').onclick = () => { sndOn(); show(me.blob ? 'confirm' : 'draw'); if (me.blob) { pending = { blob: me.blob }; $('nameIn').value = me.name } }
+$('btnHow').onclick = () => { sndOn(); $('how').hidden = false }
 $('btnHowClose').onclick = () => { $('how').hidden = true }
 function syncSnd() { $('sndX').hidden = !Snd.muted; $('sndWave').hidden = Snd.muted }
-$('btnSnd').onclick = () => { Snd.init(); Snd.setMute(!Snd.muted); store.pref.set('mute', Snd.muted); syncSnd() }
+$('btnSnd').onclick = () => { sndOn(); Snd.setMute(!Snd.muted); store.pref.set('mute', Snd.muted); syncSnd() }
 syncSnd()
 document.addEventListener('visibilitychange', () => { if (document.hidden && battleM) battleM.paused = true; else if (battleM) battleM.paused = false; last = 0 })
 

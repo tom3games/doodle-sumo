@@ -181,6 +181,16 @@ for (const [name, bt] of [['chromium', chromium], ['webkit', webkit]]) {
   await p.evaluate(() => window.dsumo.startWithBot('easy', { kind: 'smart' }, 8)); await p.waitForFunction(() => !document.getElementById('result').hidden, null, { timeout: 60000 })
   await t('結果画面（勝ち/負け・時間・もう一番）が出て一画面に収まる', async () => { const b = await fit(p); expect(!b.length, b.join()); const txt = await p.locator('#stamp').textContent(); expect(/勝ち|負け/.test(txt), txt); await p.screenshot({ path: 'shots/v-result.png' }); return txt })
   await t('「もう一番」で再戦できる', async () => { await p.click('#btnAgain'); await p.waitForFunction(() => window.dsumo.m && window.dsumo.m.phase !== 'end' && document.getElementById('result').hidden) })
+  // 決まり手の余韻（本物の速さ）: 止め→スロー→柝・歓声→2秒あけて結果と跳ね太鼓。BGM は決まった瞬間に消える。行司の声は立ち合いに鳴る
+  await t('決まってから結果まで 2.0〜2.6 秒の間・柝/歓声/跳ね太鼓/行司の声が鳴り、前のジングルは鳴らない', async () => {
+    await p.evaluate(() => { window.Snd.played = {} ; window.dsumo.startWithBot('hard', { kind: 'idle' }, 1) })
+    await p.waitForFunction(() => window.dsumo.m && window.dsumo.m.S.phase === 'over', null, { timeout: 60000, polling: 16 })
+    const t0 = Date.now(), mid = await p.evaluate(async () => { const m = window.dsumo.m, o = []; for (let i = 0; i < 4; i++) { o.push(+m.slow.toFixed(2)); await new Promise(r => setTimeout(r, i === 0 ? 40 : 250)) } return { slow: o, bgm: window.Snd.loops.bgm ? window.Snd.loops.bgm.vol : null, res: !document.getElementById('result').hidden } })
+    await p.waitForFunction(() => !document.getElementById('result').hidden, null, { timeout: 8000, polling: 16 }); const gap = (Date.now() - t0) / 1000
+    const pl = await p.evaluate(() => window.Snd.played)
+    expect(gap >= 2.0 && gap <= 2.6, 'gap ' + gap); expect(!mid.res, 'result too early'); expect(mid.slow[0] === 0 && mid.slow[1] < 0.5, 'slow ' + mid.slow)
+    for (const k of ['taku', 'cheer', 'hane', 'hakkeyoi', 'nokotta']) expect(pl[k] > 0, 'no ' + k); expect(!pl.win && !pl.lose, 'old jingle'); expect(pl.taku >= 2, 'taku ' + pl.taku)
+    return { gap: +gap.toFixed(2), slow: mid.slow, bgmAtEnd: mid.bgm, played: pl } })
   await browser.close()
 }
 
