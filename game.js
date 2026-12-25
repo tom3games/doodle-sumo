@@ -14,7 +14,7 @@ Snd.def({
   taku: 'snd/taku.mp3', hane: 'snd/hane.mp3', cheer: 'snd/cheer.mp3', hakkeyoi: 'snd/v_hakkeyoi.mp3', nokotta: 'snd/v_nokotta.mp3',
 })
 // BGM は大相撲の一番太鼓（実演の録音）。画面ごとに音量だけ変える。決まった瞬間は消して、拍子木と歓声・跳ね太鼓を聞かせる
-const BGM = 'snd/bgm_taiko.mp3', BGV = { title: 0.3, draw: 0.14, confirm: 0.26, mode: 0.26, battle: 0.12 }
+const BGM = 'snd/bgm_taiko.mp3', BGV = { title: 0.38, draw: 0.2, confirm: 0.34, mode: 0.34, battle: 0.18 }
 function bgm(v = BGV[cur]) { if (!Snd.ctx) return; if (!Snd.loops.bgm) Snd.loop('bgm', BGM, v, 1.2); else Snd.vol('bgm', v, 0.6) }
 function sndOn() { Snd.init(); bgm() }
 let haneS = null
